@@ -7,8 +7,6 @@ import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 
-
-
 /** S3 entry point on launch: create an account, log in, or browse as a guest. */
 export default function WelcomeScreen() {
   const { continueAsGuest } = useAuth();
@@ -27,8 +25,6 @@ export default function WelcomeScreen() {
           Browse cars as a guest, or log in to book.
         </Text>
       </View>
-
- 
 
       <View style={styles.actions}>
         <Button
