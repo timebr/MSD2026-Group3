@@ -2,12 +2,21 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, Card, HelperText, Surface, Text, useTheme } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { Button, Text, useTheme } from 'react-native-paper';
 
 import { CarUnavailableError } from '@/api/types';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DateField } from '@/components/date-field';
+import { DetailRow } from '@/components/detail-row';
+import { EmptyState } from '@/components/empty-state';
+import { FormField } from '@/components/form-field';
+import { InlineNotice } from '@/components/inline-notice';
+import { LoadingState } from '@/components/loading-state';
 import { PriceSummary } from '@/components/price-summary';
+import { Screen } from '@/components/screen';
+import { Section } from '@/components/section';
+import { StatusPill } from '@/components/status-pill';
 import { Spacing } from '@/constants/theme';
 import { calculatePrice } from '@/domain/pricing';
 import { useBooking, useCancelBooking, useUpdateBooking } from '@/hooks/use-bookings';
@@ -28,6 +37,7 @@ export default function BookingDetailScreen() {
   const cancelBooking = useCancelBooking();
   const [editing, setEditing] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
 
   const {
     control,
@@ -47,18 +57,17 @@ export default function BookingDetailScreen() {
 
   if (isLoading) {
     return (
-      <Surface style={styles.center} elevation={0}>
-        <ActivityIndicator />
-        <Text variant="bodyMedium">Loading…</Text>
-      </Surface>
+      <Screen>
+        <LoadingState />
+      </Screen>
     );
   }
 
   if (!booking) {
     return (
-      <Surface style={styles.center} elevation={0}>
-        <Text variant="bodyLarge">Booking not found.</Text>
-      </Surface>
+      <Screen>
+        <EmptyState title="Booking not found." description="It may have been cancelled or removed." />
+      </Screen>
     );
   }
 
@@ -87,37 +96,64 @@ export default function BookingDetailScreen() {
   };
 
   const onCancel = () => {
-    Alert.alert('Cancel booking', 'Are you sure you want to cancel this booking?', [
-      { text: 'Keep booking', style: 'cancel' },
-      {
-        text: 'Cancel booking',
-        style: 'destructive',
-        onPress: async () => {
-          await cancelBooking.mutateAsync(booking.id);
-          router.back();
-        },
-      },
-    ]);
+    setConfirmingCancel(true);
   };
 
+  const confirmCancel = async () => {
+    setConfirmingCancel(false);
+    await cancelBooking.mutateAsync(booking.id);
+    router.back();
+  };
+
+  const syncSuffix =
+    booking.syncState === 'pending' ? ' · waiting to sync' : booking.syncState === 'failed' ? ' · sync failed' : '';
+  const canEdit = booking.status !== 'cancelled';
+
   return (
-    <Surface style={styles.container} elevation={0}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <Screen scroll contentContainerStyle={styles.content}>
+      <View style={styles.heading}>
         {car && (
-          <Text variant="headlineSmall" style={styles.bold}>
+          <Text variant="headlineSmall" style={styles.title}>
             {car.brand} {car.model}
           </Text>
         )}
+        <StatusPill label={booking.status} tone={booking.status === 'cancelled' ? 'neutral' : 'primary'} />
+      </View>
 
-        <Card mode="contained" style={styles.section}>
-          <Card.Content style={styles.cardContent}>
-            <Text variant="titleSmall" style={styles.bold}>
-              Status
-            </Text>
-            <Text variant="bodyMedium">
+      <Section
+        title="Trip"
+        card
+        action={
+          canEdit ? (
+            editing ? (
+              <Button
+                mode="contained"
+                compact
+                onPress={handleSubmit(onSaveDates)}
+                accessibilityRole="button"
+                accessibilityLabel="Save dates"
+              >
+                Save dates
+              </Button>
+            ) : (
+              <Button
+                mode="text"
+                compact
+                onPress={() => setEditing(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Modify dates"
+              >
+                Modify dates
+              </Button>
+            )
+          ) : undefined
+        }
+      >
+        <DetailRow label="Status">
+          <View style={styles.statusRow}>
+            <Text variant="bodyLarge">
               {booking.status}
-              {booking.syncState === 'pending' ? ' · waiting to sync' : ''}
-              {booking.syncState === 'failed' ? ' · sync failed' : ''}
+              {syncSuffix}
             </Text>
             {booking.syncState === 'failed' && isOnline && (
               <Button
@@ -126,36 +162,27 @@ export default function BookingDetailScreen() {
                 onPress={() => requestSync()}
                 accessibilityRole="button"
                 accessibilityLabel="Retry sync"
-                style={styles.retryButton}
               >
                 Retry
               </Button>
             )}
-          </Card.Content>
-        </Card>
+          </View>
+        </DetailRow>
 
-        <Card mode="contained" style={styles.section}>
-          <Card.Content style={styles.cardContent}>
-            <Text variant="titleSmall" style={styles.bold}>
-              Route
-            </Text>
-            <Text variant="bodyMedium">
-              {locationName(booking.pickupLocationId)} → {locationName(booking.dropoffLocationId)}
-            </Text>
-          </Card.Content>
-        </Card>
+        <DetailRow label="Route">
+          <Text variant="bodyLarge">
+            {locationName(booking.pickupLocationId)} → {locationName(booking.dropoffLocationId)}
+          </Text>
+        </DetailRow>
 
-        <Card mode="contained" style={styles.section}>
-          <Card.Content style={styles.cardContent}>
-            <Text variant="titleSmall" style={styles.bold}>
-              Dates
+        <DetailRow label="Dates">
+          {!editing ? (
+            <Text variant="bodyLarge">
+              {booking.startDate.slice(0, 10)} – {booking.endDate.slice(0, 10)}
             </Text>
-            {!editing ? (
-              <Text variant="bodyMedium">
-                {booking.startDate.slice(0, 10)} – {booking.endDate.slice(0, 10)}
-              </Text>
-            ) : (
-              <View style={styles.editFields}>
+          ) : (
+            <View style={styles.editFields}>
+              <FormField label="Pick-up date">
                 <Controller
                   control={control}
                   name="startDate"
@@ -163,6 +190,8 @@ export default function BookingDetailScreen() {
                     <DateField value={field.value} onChange={field.onChange} accessibilityLabel="Pick-up date" />
                   )}
                 />
+              </FormField>
+              <FormField label="Return date">
                 <Controller
                   control={control}
                   name="endDate"
@@ -170,98 +199,73 @@ export default function BookingDetailScreen() {
                     <DateField value={field.value} onChange={field.onChange} accessibilityLabel="Return date" />
                   )}
                 />
-              </View>
-            )}
-            {(errors.startDate || errors.endDate) && (
-              <HelperText type="error" padding="none">
-                {errors.startDate?.message || errors.endDate?.message}
-              </HelperText>
-            )}
-            {saveError && (
-              <HelperText type="error" padding="none">
-                {saveError}
-              </HelperText>
-            )}
-          </Card.Content>
-        </Card>
+              </FormField>
+            </View>
+          )}
+          {(errors.startDate || errors.endDate) && (
+            <Text variant="bodySmall" style={{ color: theme.colors.error }}>
+              {errors.startDate?.message || errors.endDate?.message}
+            </Text>
+          )}
+          {saveError ? <InlineNotice tone="error" message={saveError} /> : null}
+        </DetailRow>
+      </Section>
 
-        <PriceSummary price={booking.price} />
+      <PriceSummary price={booking.price} />
 
-        {booking.status !== 'cancelled' && (
-          <View style={styles.actions}>
-            {editing ? (
-              <Button
-                mode="contained"
-                onPress={handleSubmit(onSaveDates)}
-                accessibilityRole="button"
-                accessibilityLabel="Save dates"
-                style={styles.actionButton}
-              >
-                Save dates
-              </Button>
-            ) : (
-              <Button
-                mode="contained"
-                onPress={() => setEditing(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Modify dates"
-                style={styles.actionButton}
-              >
-                Modify dates
-              </Button>
-            )}
+      {canEdit && (
+        <Button
+          mode="outlined"
+          textColor={theme.colors.error}
+          onPress={onCancel}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel booking"
+          contentStyle={styles.buttonContent}
+        >
+          Cancel booking
+        </Button>
+      )}
 
-            <Button
-              mode="outlined"
-              textColor={theme.colors.error}
-              onPress={onCancel}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel booking"
-              style={styles.actionButton}
-            >
-              Cancel booking
-            </Button>
-          </View>
-        )}
-      </ScrollView>
-    </Surface>
+      <ConfirmDialog
+        visible={confirmingCancel}
+        title="Cancel booking"
+        message="Are you sure you want to cancel this booking?"
+        cancelLabel="Keep booking"
+        confirmLabel="Cancel booking"
+        destructive
+        onDismiss={() => setConfirmingCancel(false)}
+        onConfirm={confirmCancel}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  content: {
+    gap: Spacing.four,
+    paddingVertical: Spacing.three,
   },
-  center: {
-    flex: 1,
+  heading: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: Spacing.two,
   },
-  content: {
-    padding: Spacing.three,
-    gap: Spacing.three,
-  },
-  section: {
-    borderRadius: Spacing.three,
-  },
-  cardContent: {
-    gap: Spacing.one,
-  },
-  bold: {
+  title: {
+    flexShrink: 1,
     fontWeight: '700',
   },
-  retryButton: {
-    alignSelf: 'flex-start',
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.one,
   },
   editFields: {
-    gap: Spacing.two,
+    gap: Spacing.three,
+    marginTop: Spacing.one,
   },
-  actions: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  actionButton: {
-    flex: 1,
+  buttonContent: {
+    paddingVertical: Spacing.one,
   },
 });
