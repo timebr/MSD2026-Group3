@@ -23,6 +23,7 @@ export function ThemedText({ style, type = 'default', themeColor, children, ...r
         type === 'subtitle' && styles.subtitle,
         type === 'link' && styles.link,
         type === 'linkPrimary' && styles.linkPrimary,
+        type === 'linkPrimary' && { color: theme.link },
         type === 'code' && styles.code,
         style,
       ]}
@@ -66,7 +67,6 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: '#005AC1',
   },
   code: {
     fontFamily: Fonts.mono,

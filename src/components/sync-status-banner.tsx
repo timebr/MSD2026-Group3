@@ -23,8 +23,10 @@ export function SyncStatusBanner() {
       ? `${plural(failed)} failed to sync.`
       : `Syncing ${plural(pending)}…`;
 
-  const containerColor = failed > 0 ? theme.colors.errorContainer : theme.colors.secondaryContainer;
-  const textColor = failed > 0 ? theme.colors.onErrorContainer : theme.colors.onSecondaryContainer;
+  // Informational sync state uses the brand container; burgundy stays reserved
+  // for the accent roles so the banner doesn't compete with primary actions.
+  const containerColor = failed > 0 ? theme.colors.errorContainer : theme.colors.primaryContainer;
+  const textColor = failed > 0 ? theme.colors.onErrorContainer : theme.colors.onPrimaryContainer;
 
   return (
     <Surface elevation={1} style={[styles.banner, { backgroundColor: containerColor }]}>
