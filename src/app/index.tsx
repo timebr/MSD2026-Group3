@@ -1,12 +1,16 @@
 import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
-import { Button, Card, Surface, Text } from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { Button, Surface, Text, useTheme } from 'react-native-paper';
 
 import { CarCard } from '@/components/car-card';
 import { ChipGroup } from '@/components/chip-group';
+import { EmptyState } from '@/components/empty-state';
+import { InlineNotice } from '@/components/inline-notice';
+import { LoadingState } from '@/components/loading-state';
+import { Screen } from '@/components/screen';
 import { SyncStatusBanner } from '@/components/sync-status-banner';
+import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { useCars, useInsurance, useLocations } from '@/hooks/use-cars';
 import type { CarSort, CarType } from '@/models/car';
@@ -15,6 +19,7 @@ const CAR_TYPES: CarType[] = ['city', 'suv', 'estate', 'van', 'luxury'];
 const TYPE_OPTIONS = CAR_TYPES.map((carType) => ({ value: carType, label: carType }));
 
 export default function CarListScreen() {
+  const theme = useTheme();
   // Set by checkout after a booking is placed.
   const { confirmedBookingId } = useLocalSearchParams<{ confirmedBookingId?: string }>();
   const { data: locations = [] } = useLocations();
@@ -24,10 +29,17 @@ export default function CarListScreen() {
   const [sort, setSort] = useState<CarSort>('price-asc');
 
   const filters = useMemo(() => ({ locationId, type }), [locationId, type]);
-  const { data: cars, isLoading, isError } = useCars(filters, sort);
+  const { data: cars, isLoading, isError, isRefetching, refetch } = useCars(filters, sort);
+  const hasFilters = Boolean(locationId || type);
+  const resultLabel = cars ? `${cars.length} car${cars.length === 1 ? '' : 's'}` : '';
+
+  const clearFilters = () => {
+    setLocationId(undefined);
+    setType(undefined);
+  };
 
   return (
-    <Surface style={styles.container} elevation={0}>
+    <Screen padded={false}>
       <Stack.Screen
         options={{
           headerRight: () => (
@@ -39,16 +51,15 @@ export default function CarListScreen() {
           ),
         }}
       />
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+
+      <View style={styles.top}>
         <SyncStatusBanner />
 
         {confirmedBookingId && (
-          <Card mode="contained" style={styles.confirmedBanner}>
-            <Card.Content style={styles.confirmedContent}>
-              <Text variant="titleSmall" style={styles.bold}>
-                Booking confirmed!
-              </Text>
-              <View style={styles.confirmedActions}>
+          <InlineNotice
+            title="Booking confirmed!"
+            action={
+              <>
                 <Link href={{ pathname: '/bookings/[id]', params: { id: confirmedBookingId } }} asChild>
                   <Button mode="text" compact accessibilityRole="button" accessibilityLabel="View booking">
                     View booking
@@ -63,87 +74,149 @@ export default function CarListScreen() {
                 >
                   Dismiss
                 </Button>
-              </View>
-            </Card.Content>
-          </Card>
+              </>
+            }
+          />
         )}
+      </View>
 
-        <FlatList
-          data={cars}
-          keyExtractor={(car) => car.id}
-          renderItem={({ item }) => <CarCard car={item} insuranceOptions={insuranceOptions} />}
-          contentContainerStyle={styles.list}
-          ListHeaderComponent={
-            <View style={styles.filters}>
-              <ChipGroup
-                options={locations.map((location) => ({ value: location.id, label: location.name }))}
-                value={locationId}
-                onChange={setLocationId}
-                allowDeselect
-                accessibilityLabel="Pick-up location"
-              />
+      <FlatList
+        style={styles.fill}
+        data={cars}
+        keyExtractor={(car) => car.id}
+        renderItem={({ item }) => <CarCard car={item} insuranceOptions={insuranceOptions} />}
+        contentContainerStyle={styles.list}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+          />
+        }
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Surface
+              elevation={0}
+              style={[
+                styles.filters,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
+              ]}
+            >
+              <View style={styles.filter}>
+                <Text variant="labelLarge" style={[styles.filterLabel, { color: theme.colors.onSurfaceVariant }]}>
+                  Pick-up location
+                </Text>
+                <ChipGroup
+                  options={locations.map((location) => ({ value: location.id, label: location.name }))}
+                  value={locationId}
+                  onChange={setLocationId}
+                  allowDeselect
+                  accessibilityLabel="Pick-up location"
+                />
+              </View>
 
-              <ChipGroup
-                options={TYPE_OPTIONS}
-                value={type}
-                onChange={setType}
-                allowDeselect
-                accessibilityLabel="Car type"
-              />
+              <View style={styles.filter}>
+                <Text variant="labelLarge" style={[styles.filterLabel, { color: theme.colors.onSurfaceVariant }]}>
+                  Car type
+                </Text>
+                <ChipGroup
+                  options={TYPE_OPTIONS}
+                  value={type}
+                  onChange={setType}
+                  allowDeselect
+                  accessibilityLabel="Car type"
+                />
+              </View>
+            </Surface>
 
+            <View style={styles.toolbar}>
+              {resultLabel ? (
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                  {resultLabel}
+                </Text>
+              ) : (
+                <View />
+              )}
               <Button
                 mode="outlined"
+                compact
                 icon={sort === 'price-desc' ? 'sort-descending' : 'sort-ascending'}
                 onPress={() => setSort((current) => (current === 'price-asc' ? 'price-desc' : 'price-asc'))}
                 accessibilityRole="button"
                 accessibilityLabel="Sort by price"
-                style={styles.sortButton}
               >
                 Sort: {sort === 'price-desc' ? 'price high to low' : 'price low to high'}
               </Button>
-
-              {isError && (
-                <Text variant="bodySmall">Couldn&apos;t load cars. Pull to refresh once you&apos;re back online.</Text>
-              )}
             </View>
-          }
-          ListEmptyComponent={!isLoading ? <Text variant="bodySmall">No cars match those filters.</Text> : null}
-        />
-      </SafeAreaView>
-    </Surface>
+
+            {isError && (
+              <InlineNotice tone="error" message="Couldn't load cars. Pull to refresh once you're back online." />
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          isLoading ? (
+            <LoadingState />
+          ) : (
+            <EmptyState
+              title={hasFilters ? 'No cars match those filters.' : 'No cars available right now.'}
+              description={hasFilters ? 'Try another pick-up location or car type.' : 'Please check back soon.'}
+              action={
+                hasFilters ? (
+                  <Button
+                    mode="outlined"
+                    onPress={clearFilters}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear filters"
+                  >
+                    Clear filters
+                  </Button>
+                ) : null
+              }
+            />
+          )
+        }
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  fill: {
     flex: 1,
   },
-  safeArea: {
-    flex: 1,
+  top: {
     paddingHorizontal: Spacing.three,
-  },
-  confirmedBanner: {
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  confirmedContent: {
-    gap: Spacing.one,
-  },
-  confirmedActions: {
-    flexDirection: 'row',
+    paddingTop: Spacing.two,
     gap: Spacing.two,
-  },
-  bold: {
-    fontWeight: '700',
-  },
-  filters: {
-    gap: Spacing.two,
-    paddingVertical: Spacing.three,
-  },
-  sortButton: {
-    alignSelf: 'flex-start',
   },
   list: {
-    paddingBottom: Spacing.four,
+    flexGrow: 1,
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.five,
+    gap: Spacing.three,
+  },
+  header: {
+    gap: Spacing.three,
+    paddingTop: Spacing.three,
+  },
+  filters: {
+    gap: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  filter: {
+    gap: Spacing.two,
+  },
+  filterLabel: {
+    fontWeight: '700',
+  },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
   },
 });

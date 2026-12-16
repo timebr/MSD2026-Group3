@@ -2,11 +2,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, HelperText, Surface, TextInput, type TextInputProps } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { Button, Text, useTheme, type TextInputProps } from 'react-native-paper';
 import { z } from 'zod';
 
 import { EmailTakenError, InvalidCredentialsError } from '@/api/types';
+import { TextField } from '@/components/form-field';
+import { InlineNotice } from '@/components/inline-notice';
+import { Screen } from '@/components/screen';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { logInSchema, signUpSchema, type SignUpValues } from '@/validation/auth';
@@ -36,6 +39,7 @@ function AuthForm({
   fromWelcome: boolean;
 }) {
   const { logIn, signUp } = useAuth();
+  const theme = useTheme();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const isSignUp = mode === 'signup';
 
@@ -71,36 +75,39 @@ function AuthForm({
     }
   };
 
-  const field = (name: keyof SignUpValues, label: string, props: Partial<TextInputProps> = {}) => (
-    <View style={styles.field}>
-      <Controller
-        control={control}
-        name={name}
-        render={({ field: { value, onChange } }) => (
-          <TextInput
-            mode="outlined"
-            label={label}
-            value={value}
-            onChangeText={onChange}
-            error={Boolean(errors[name])}
-            accessibilityLabel={label}
-            {...props}
-          />
-        )}
-      />
-      {errors[name] && (
-        <HelperText type="error" padding="none">
-          {errors[name]?.message}
-        </HelperText>
+  const field = (name: keyof SignUpValues, label: string, props: Partial<Omit<TextInputProps, 'error'>> = {}) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field: { value, onChange } }) => (
+        <TextField
+          label={label}
+          value={value}
+          onChangeText={onChange}
+          error={errors[name]?.message}
+          accessibilityLabel={label}
+          {...props}
+        />
       )}
-    </View>
+    />
   );
 
   return (
-    <Surface style={styles.container} elevation={0}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Stack.Screen options={{ title: isSignUp ? 'Create account' : 'Log in' }} />
+    <Screen scroll contentContainerStyle={styles.content}>
+      <Stack.Screen options={{ title: isSignUp ? 'Create account' : 'Log in' }} />
 
+      <View style={styles.heading}>
+        <Text variant="headlineMedium" style={styles.title}>
+          {isSignUp ? 'Create your account' : 'Welcome back'}
+        </Text>
+        <Text variant="bodyMedium" style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>
+          {isSignUp
+            ? 'One account for booking and managing your trips.'
+            : 'Log in to book a car and manage your trips.'}
+        </Text>
+      </View>
+
+      <View style={styles.fields}>
         {isSignUp && field('name', 'Name', { autoComplete: 'name' })}
         {field('email', 'Email', { autoCapitalize: 'none', autoComplete: 'email', keyboardType: 'email-address' })}
         {field('password', 'Password', {
@@ -108,12 +115,10 @@ function AuthForm({
           autoComplete: isSignUp ? 'new-password' : 'current-password',
         })}
 
-        {submitError && (
-          <HelperText type="error" padding="none">
-            {submitError}
-          </HelperText>
-        )}
+        {submitError ? <InlineNotice tone="error" message={submitError} /> : null}
+      </View>
 
+      <View style={styles.actions}>
         <Button
           mode="contained"
           onPress={handleSubmit(onSubmit)}
@@ -134,21 +139,30 @@ function AuthForm({
         >
           {isSignUp ? 'Already have an account? Log in' : 'New here? Create an account'}
         </Button>
-      </ScrollView>
-    </Surface>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
-    padding: Spacing.three,
+    gap: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
+  heading: {
+    gap: Spacing.one,
+  },
+  title: {
+    fontWeight: '700',
+  },
+  subtitle: {
+    maxWidth: 420,
+  },
+  fields: {
     gap: Spacing.three,
   },
-  field: {
-    gap: Spacing.half,
+  actions: {
+    gap: Spacing.two,
   },
   buttonContent: {
     paddingVertical: Spacing.one,

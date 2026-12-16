@@ -2,6 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Text, TextInput, useTheme } from 'react-native-paper';
 
+import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { toDateString } from '@/utils/date';
 
@@ -41,13 +42,14 @@ export function DateField({
         onChangeText={onChange}
         placeholder="YYYY-MM-DD"
         accessibilityLabel={accessibilityLabel}
+        style={styles.input}
       />
     );
   }
 
   if (Platform.OS === 'ios') {
     return (
-      <View style={styles.iosRow}>
+      <View style={[styles.iosRow, { borderColor: theme.colors.outlineVariant }]}>
         <DateTimePicker
           value={selected ?? minimumDate}
           mode="date"
@@ -81,6 +83,7 @@ export function DateField({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       contentStyle={styles.androidButtonContent}
+      style={styles.input}
     >
       {selected ? value : 'Choose a date'}
     </Button>
@@ -88,13 +91,20 @@ export function DateField({
 }
 
 const styles = StyleSheet.create({
+  input: {
+    borderRadius: Radius.md,
+  },
   androidButtonContent: {
     justifyContent: 'flex-start',
-    paddingVertical: Spacing.one,
+    paddingVertical: Spacing.two,
   },
   iosRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
   },
 });

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Chip, useTheme } from 'react-native-paper';
 
+import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 
 export interface ChipOption<T extends string> {
@@ -39,12 +40,13 @@ export function ChipGroup<T extends string>({
             mode={selected ? 'flat' : 'outlined'}
             compact
             selectedColor={selected ? theme.colors.onPrimary : undefined}
-            style={
+            style={[
+              styles.chip,
               selected
                 ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
-                : { backgroundColor: theme.colors.surface }
-            }
-            textStyle={selected ? { color: theme.colors.onPrimary, fontWeight: '700' } : undefined}
+                : { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
+            ]}
+            textStyle={selected ? styles.selectedText : styles.text}
             onPress={() => onChange(selected && allowDeselect ? undefined : option.value)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
@@ -63,5 +65,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.two,
+  },
+  chip: {
+    borderRadius: Radius.full,
+  },
+  text: {
+    fontSize: 13,
+  },
+  selectedText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });
