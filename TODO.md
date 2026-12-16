@@ -8,7 +8,7 @@
 
 ## Documents
 ### Design Document - _[15 Pages Max]_
-- [ ] HiFi Figma (after app's finished) -> Tim & Jose
+- [x] HiFi Figma (after app's finished) -> Tim & Jose
 - [ ] Nav. Model -> Myrto & Manolis
 - [ ] Format FR and NFR to fit into tables instead of raw text. -> Kathi
 - [ ] Ensure App reflects proposed changes by Usability Checks findings. -> Luca
@@ -18,7 +18,7 @@
 ### Implementation Document - _[5 Pages Max]_
 - [ ] Enrich the testing aspect and reflect it. -> Luca
 - [ ] Document layout polishing. -> Myrto & Manolis
-- [ ] Debugging report on a tedious issue. -> Tim
+- [x] Debugging report on a tedious issue. -> Tim
 
 ### Additional Notes
 - [ ] Redo and add demo video. -> Jose
