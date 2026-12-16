@@ -37,6 +37,15 @@ function exclusive<T>(task: () => Promise<T>): Promise<T> {
   return result;
 }
 
+// `updatedAt` is the version the sync manager compares against, so every
+// change must move it forward, even when it lands in the same millisecond as
+// the previous write (otherwise an edit made mid-push would be marked synced).
+function nextVersion(previous: string): string {
+  const now = Date.now();
+  const last = Date.parse(previous);
+  return new Date(now > last ? now : last + 1).toISOString();
+}
+
 function modify(id: string, change: (booking: Booking, all: Booking[]) => Booking): Promise<Booking> {
   return exclusive(async () => {
     const bookings = await readAll();
@@ -100,7 +109,7 @@ export class LocalBookingRepository implements BookingRepository {
       if (!isCarAvailable(all, updated.carId, updated.startDate, updated.endDate, id)) {
         throw new CarUnavailableError();
       }
-      return { ...updated, syncState: 'pending', updatedAt: new Date().toISOString() };
+      return { ...updated, syncState: 'pending', updatedAt: nextVersion(booking.updatedAt) };
     });
   }
 
@@ -109,7 +118,7 @@ export class LocalBookingRepository implements BookingRepository {
       ...booking,
       status: 'cancelled',
       syncState: 'pending',
-      updatedAt: new Date().toISOString(),
+      updatedAt: nextVersion(booking.updatedAt),
     }));
   }
 
