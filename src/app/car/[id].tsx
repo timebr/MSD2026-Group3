@@ -13,23 +13,9 @@ import { Section } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
 import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
+import { resolveBookingLocations } from '@/domain/locations';
 import { dailyPriceRange, formatDailyRange, formatMoney } from '@/domain/pricing';
 import { useCar, useInsurance, useLocations } from '@/hooks/use-cars';
-import type { Car } from '@/models/car';
-
-function resolvePickupLocation(car: Car, requested?: string) {
-  return requested && car.pickupLocationIds.includes(requested)
-    ? requested
-    : (car.pickupLocationIds[0] ?? car.locationId);
-}
-
-function resolveDropoffLocation(car: Car, pickupLocationId: string, requested?: string) {
-  return requested && car.dropoffLocationIds.includes(requested)
-    ? requested
-    : car.dropoffLocationIds.includes(pickupLocationId)
-      ? pickupLocationId
-      : (car.dropoffLocationIds[0] ?? pickupLocationId);
-}
 
 export default function CarDetailScreen() {
   const {
@@ -82,13 +68,16 @@ export default function CarDetailScreen() {
 
   const locationName = (locationId: string | undefined) =>
     locations.find((location) => location.id === locationId)?.name ?? locationId ?? 'Select location';
-  const defaultPickupLocationId = resolvePickupLocation(car, initialPickupLocationId);
-  const pickupLocationId =
-    pickupOverride && car.pickupLocationIds.includes(pickupOverride) ? pickupOverride : defaultPickupLocationId;
-  const dropoffLocationId =
+  const requestedPickupLocationId =
+    pickupOverride && car.pickupLocationIds.includes(pickupOverride) ? pickupOverride : initialPickupLocationId;
+  const requestedDropoffLocationId =
     dropoffOverride && car.dropoffLocationIds.includes(dropoffOverride)
       ? dropoffOverride
-      : resolveDropoffLocation(car, pickupLocationId, initialDropoffLocationId);
+      : initialDropoffLocationId;
+  const { pickupLocationId, dropoffLocationId } = resolveBookingLocations(car, {
+    pickupLocationId: requestedPickupLocationId,
+    dropoffLocationId: requestedDropoffLocationId,
+  });
   const pickupOptions = car.pickupLocationIds.map((locationId) => ({
     value: locationId,
     label: locationName(locationId),

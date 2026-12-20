@@ -23,6 +23,7 @@ import type { BookingDraft } from '@/models/booking';
 import type { Car } from '@/models/car';
 import type { Insurance } from '@/models/insurance';
 import type { Location } from '@/models/location';
+import { resolveBookingLocations } from '@/domain/locations';
 import { bookingFormSchema, type BookingFormValues } from '@/validation/booking';
 
 export default function BookingFormScreen() {
@@ -79,16 +80,11 @@ function BookingForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [showPickupOptions, setShowPickupOptions] = useState(false);
   const [showDropoffOptions, setShowDropoffOptions] = useState(false);
-  const defaultPickupLocationId =
-    initialPickupLocationId && car.pickupLocationIds.includes(initialPickupLocationId)
-      ? initialPickupLocationId
-      : (car.pickupLocationIds[0] ?? car.locationId);
-  const defaultDropoffLocationId =
-    initialDropoffLocationId && car.dropoffLocationIds.includes(initialDropoffLocationId)
-      ? initialDropoffLocationId
-      : defaultPickupLocationId && car.dropoffLocationIds.includes(defaultPickupLocationId)
-        ? defaultPickupLocationId
-        : (car.dropoffLocationIds[0] ?? defaultPickupLocationId);
+  const { pickupLocationId: defaultPickupLocationId, dropoffLocationId: defaultDropoffLocationId } =
+    resolveBookingLocations(car, {
+      pickupLocationId: initialPickupLocationId,
+      dropoffLocationId: initialDropoffLocationId,
+    });
   const pickupOptions = car.pickupLocationIds.map((id) => ({
     value: id,
     label: locations.find((location) => location.id === id)?.name ?? id,
