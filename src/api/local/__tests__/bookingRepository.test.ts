@@ -20,6 +20,14 @@ describe('LocalBookingRepository', () => {
 
   beforeEach(async () => {
     await AsyncStorage.clear();
+    await AsyncStorage.setItem('bookings:v4', JSON.stringify([]));
+  });
+
+  it('seeds demo bookings only when storage is empty', async () => {
+    await AsyncStorage.clear();
+    const bookings = await repository.listBookings();
+    expect(bookings.length).toBeGreaterThan(0);
+    expect(bookings.every((booking) => booking.id.startsWith('booking-seed-'))).toBe(true);
   });
 
   it('stores a new booking as confirmed and pending sync', async () => {
