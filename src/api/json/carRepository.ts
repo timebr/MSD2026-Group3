@@ -21,7 +21,8 @@ function delay<T>(value: T): Promise<T> {
 function applyFilters(list: Car[], filters?: CarFilters): Car[] {
   if (!filters) return list;
   return list.filter((car) => {
-    if (filters.locationId && car.locationId !== filters.locationId) return false;
+    if (filters.locationId && !car.pickupLocationIds.includes(filters.locationId)) return false;
+    if (filters.dropoffLocationId && !car.dropoffLocationIds.includes(filters.dropoffLocationId)) return false;
     if (filters.type && car.type !== filters.type) return false;
     if (filters.maxPricePerDay !== undefined && car.pricePerDay > filters.maxPricePerDay) return false;
     return true;

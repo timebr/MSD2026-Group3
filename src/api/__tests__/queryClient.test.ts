@@ -31,7 +31,7 @@ describe('queryClient defaults', () => {
 
 describe('persistOptions', () => {
   it('versions the persisted cache so stale-shaped data is dropped', () => {
-    expect(persistOptions.buster).toBe('v3');
+    expect(persistOptions.buster).toBe('v4');
     expect(persistOptions.maxAge).toBe(DAY_MS);
   });
 

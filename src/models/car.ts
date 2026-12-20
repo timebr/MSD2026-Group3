@@ -15,12 +15,15 @@ export interface Car {
   fuelPolicy: FuelPolicy; // FE#5, persona 2 (F5)
   pricePerDay: number;
   locationId: string;
+  pickupLocationIds: string[];
+  dropoffLocationIds: string[];
   imageUrl: string;
   description: string;
 }
 
 export interface CarFilters {
   locationId?: string;
+  dropoffLocationId?: string;
   type?: CarType;
   maxPricePerDay?: number;
 }

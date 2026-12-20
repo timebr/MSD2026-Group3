@@ -62,7 +62,7 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   // old-shaped data from a previous app version isn't restored. Bookings
   // aren't in this cache; their shape is versioned by STORAGE_KEY in
   // src/api/local/bookingRepository.ts instead.
-  buster: 'v3',
+  buster: 'v4',
   dehydrateOptions: {
     shouldDehydrateQuery: (query) => query.state.status === 'success' && !isBookingQuery(query),
   },
