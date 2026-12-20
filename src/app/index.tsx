@@ -24,32 +24,44 @@ export default function CarListScreen() {
   const { data: locations = [] } = useLocations();
   const { data: insuranceOptions = [] } = useInsurance();
   const [locationId, setLocationId] = useState<string | undefined>(undefined);
+  const [dropoffLocationId, setDropoffLocationId] = useState<string | undefined>(undefined);
   const [type, setType] = useState<CarType | undefined>(undefined);
   const [maxPricePerDay, setMaxPricePerDay] = useState<number | undefined>(undefined);
   const [sort, setSort] = useState<CarSort>('price-asc');
   const [searchVisible, setSearchVisible] = useState(false);
 
-  const filters = useMemo(() => ({ locationId, type, maxPricePerDay }), [locationId, type, maxPricePerDay]);
+  const filters = useMemo(
+    () => ({ locationId, dropoffLocationId, type, maxPricePerDay }),
+    [locationId, dropoffLocationId, type, maxPricePerDay],
+  );
   const { data: cars, isLoading, isError, isRefetching, refetch } = useCars(filters, sort);
-  const hasFilters = Boolean(locationId || type || maxPricePerDay !== undefined);
+  const hasFilters = Boolean(locationId || dropoffLocationId || type || maxPricePerDay !== undefined);
   const resultLabel = cars ? `${cars.length} car${cars.length === 1 ? '' : 's'}` : '';
 
   const activeFilterLabels = useMemo(() => {
     const labels: string[] = [];
-    if (locationId) labels.push(locations.find((location) => location.id === locationId)?.name ?? locationId);
+    if (locationId)
+      labels.push(`Pick-up: ${locations.find((location) => location.id === locationId)?.name ?? locationId}`);
+    if (dropoffLocationId) {
+      labels.push(
+        `Drop-off: ${locations.find((location) => location.id === dropoffLocationId)?.name ?? dropoffLocationId}`,
+      );
+    }
     if (type) labels.push(type);
     if (maxPricePerDay !== undefined) labels.push(`up to ${maxPricePerDay}/day`);
     return labels.join(' · ');
-  }, [locationId, type, maxPricePerDay, locations]);
+  }, [locationId, dropoffLocationId, type, maxPricePerDay, locations]);
 
   const clearFilters = () => {
     setLocationId(undefined);
+    setDropoffLocationId(undefined);
     setType(undefined);
     setMaxPricePerDay(undefined);
   };
 
   const applyFilters = (next: CarFilters) => {
     setLocationId(next.locationId);
+    setDropoffLocationId(next.dropoffLocationId);
     setType(next.type);
     setMaxPricePerDay(next.maxPricePerDay);
   };
@@ -125,7 +137,14 @@ export default function CarListScreen() {
         style={styles.fill}
         data={cars}
         keyExtractor={(car) => car.id}
-        renderItem={({ item }) => <CarCard car={item} insuranceOptions={insuranceOptions} />}
+        renderItem={({ item }) => (
+          <CarCard
+            car={item}
+            insuranceOptions={insuranceOptions}
+            pickupLocationId={locationId}
+            dropoffLocationId={dropoffLocationId}
+          />
+        )}
         contentContainerStyle={styles.list}
         refreshControl={
           <RefreshControl

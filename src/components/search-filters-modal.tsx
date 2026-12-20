@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Dialog, Portal, Text, useTheme } from 'react-native-paper';
+import { Button, Dialog, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { ChipGroup, type ChipOption } from '@/components/chip-group';
 import { Spacing } from '@/constants/theme';
@@ -9,12 +10,11 @@ import type { Location } from '@/models/location';
 const CAR_TYPES: CarType[] = ['city', 'suv', 'estate', 'van', 'luxury'];
 const TYPE_OPTIONS: ChipOption<CarType>[] = CAR_TYPES.map((carType) => ({ value: carType, label: carType }));
 
-const PRICE_OPTIONS: ChipOption<string>[] = [
-  { value: 'any', label: 'Any' },
-  { value: '40', label: '40' },
-  { value: '60', label: '60' },
-  { value: '80', label: '80' },
-];
+function matchesLocation(location: Location, query: string) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return `${location.name} ${location.address}`.toLowerCase().includes(needle);
+}
 
 export function SearchFiltersModal({
   visible,
@@ -32,31 +32,61 @@ export function SearchFiltersModal({
   onClear: (filters: CarFilters) => void;
 }) {
   const theme = useTheme();
-  const selectedPrice = value.maxPricePerDay === undefined ? 'any' : String(value.maxPricePerDay);
+  const [pickupQuery, setPickupQuery] = useState('');
+  const [dropoffQuery, setDropoffQuery] = useState('');
 
-  const handlePriceChange = (option: string | undefined) => {
-    onChange({
-      ...value,
-      maxPricePerDay: option === undefined || option === 'any' ? undefined : Number(option),
-    });
-  };
+  const pickupOptions = locations
+    .filter((location) => matchesLocation(location, pickupQuery))
+    .map((location) => ({ value: location.id, label: location.name }));
+  const dropoffOptions = locations
+    .filter((location) => matchesLocation(location, dropoffQuery))
+    .map((location) => ({ value: location.id, label: location.name }));
 
   return (
     <Portal>
       <Dialog visible={visible} onDismiss={onClose}>
         <Dialog.Title accessibilityLabel="Search filters">Search filters</Dialog.Title>
-        <Dialog.Content>
+        <Dialog.ScrollArea style={styles.scrollArea}>
           <View style={styles.filters}>
             <View style={styles.filter}>
               <Text variant="labelLarge" style={[styles.filterLabel, { color: theme.colors.onSurfaceVariant }]}>
                 Pick-up location
               </Text>
+              <TextInput
+                mode="outlined"
+                dense
+                value={pickupQuery}
+                onChangeText={setPickupQuery}
+                placeholder="Search pick-up location"
+                accessibilityLabel="Search pick-up location"
+              />
               <ChipGroup
-                options={locations.map((location) => ({ value: location.id, label: location.name }))}
+                options={pickupOptions}
                 value={value.locationId}
                 onChange={(locationId) => onChange({ ...value, locationId })}
                 allowDeselect
-                accessibilityLabel="Pick-up location"
+                accessibilityLabel="Pick-up location options"
+              />
+            </View>
+
+            <View style={styles.filter}>
+              <Text variant="labelLarge" style={[styles.filterLabel, { color: theme.colors.onSurfaceVariant }]}>
+                Drop-off location
+              </Text>
+              <TextInput
+                mode="outlined"
+                dense
+                value={dropoffQuery}
+                onChangeText={setDropoffQuery}
+                placeholder="Search drop-off location"
+                accessibilityLabel="Search drop-off location"
+              />
+              <ChipGroup
+                options={dropoffOptions}
+                value={value.dropoffLocationId}
+                onChange={(dropoffLocationId) => onChange({ ...value, dropoffLocationId })}
+                allowDeselect
+                accessibilityLabel="Drop-off location options"
               />
             </View>
 
@@ -77,19 +107,33 @@ export function SearchFiltersModal({
               <Text variant="labelLarge" style={[styles.filterLabel, { color: theme.colors.onSurfaceVariant }]}>
                 Max price per day
               </Text>
-              <ChipGroup
-                options={PRICE_OPTIONS}
-                value={selectedPrice}
-                onChange={handlePriceChange}
-                allowDeselect
+              <TextInput
+                mode="outlined"
+                dense
+                keyboardType="numeric"
+                value={value.maxPricePerDay === undefined ? '' : String(value.maxPricePerDay)}
+                onChangeText={(text) => {
+                  const digits = text.replace(/[^0-9]/g, '');
+                  onChange({ ...value, maxPricePerDay: digits ? Number(digits) : undefined });
+                }}
+                placeholder="e.g. 60"
                 accessibilityLabel="Max price per day"
               />
             </View>
           </View>
-        </Dialog.Content>
+        </Dialog.ScrollArea>
         <Dialog.Actions>
           <Button
-            onPress={() => onClear({ locationId: undefined, type: undefined, maxPricePerDay: undefined })}
+            onPress={() => {
+              setPickupQuery('');
+              setDropoffQuery('');
+              onClear({
+                locationId: undefined,
+                dropoffLocationId: undefined,
+                type: undefined,
+                maxPricePerDay: undefined,
+              });
+            }}
             accessibilityRole="button"
             accessibilityLabel="Clear filters"
           >
@@ -105,8 +149,12 @@ export function SearchFiltersModal({
 }
 
 const styles = StyleSheet.create({
+  scrollArea: {
+    paddingHorizontal: 0,
+  },
   filters: {
     gap: Spacing.three,
+    paddingHorizontal: Spacing.six,
   },
   filter: {
     gap: Spacing.two,

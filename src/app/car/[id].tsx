@@ -1,9 +1,11 @@
 import { Image } from 'expo-image';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Button, Text, useTheme } from 'react-native-paper';
 
 import { BottomBar } from '@/components/bottom-bar';
+import { ChipGroup } from '@/components/chip-group';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { Screen } from '@/components/screen';
@@ -12,16 +14,38 @@ import { StatusPill } from '@/components/status-pill';
 import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { dailyPriceRange, formatDailyRange, formatMoney } from '@/domain/pricing';
-import { useCar, useInsurance, useLocationName } from '@/hooks/use-cars';
+import { useCar, useInsurance, useLocations } from '@/hooks/use-cars';
+import type { Car } from '@/models/car';
+
+function resolvePickupLocation(car: Car, requested?: string) {
+  return requested && car.pickupLocationIds.includes(requested)
+    ? requested
+    : (car.pickupLocationIds[0] ?? car.locationId);
+}
+
+function resolveDropoffLocation(car: Car, pickupLocationId: string, requested?: string) {
+  return requested && car.dropoffLocationIds.includes(requested)
+    ? requested
+    : car.dropoffLocationIds.includes(pickupLocationId)
+      ? pickupLocationId
+      : (car.dropoffLocationIds[0] ?? pickupLocationId);
+}
 
 export default function CarDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const {
+    id,
+    pickupLocationId: initialPickupLocationId,
+    dropoffLocationId: initialDropoffLocationId,
+  } = useLocalSearchParams<{ id: string; pickupLocationId?: string; dropoffLocationId?: string }>();
   const { data: car, isLoading } = useCar(id);
   const { data: insuranceOptions = [] } = useInsurance();
-  const locationName = useLocationName();
+  const { data: locations = [] } = useLocations();
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const imageHeight = Math.min(Math.round(width * 0.6), 320);
+  const [showOtherLocations, setShowOtherLocations] = useState(false);
+  const [pickupOverride, setPickupOverride] = useState<string | undefined>(undefined);
+  const [dropoffOverride, setDropoffOverride] = useState<string | undefined>(undefined);
 
   if (isLoading) {
     return (
@@ -56,6 +80,21 @@ export default function CarDetailScreen() {
     { label: 'Fuel policy', value: car.fuelPolicy.replace(/-/g, ' ') },
   ];
 
+  const locationName = (locationId: string | undefined) =>
+    locations.find((location) => location.id === locationId)?.name ?? locationId ?? 'Select location';
+  const defaultPickupLocationId = resolvePickupLocation(car, initialPickupLocationId);
+  const pickupLocationId =
+    pickupOverride && car.pickupLocationIds.includes(pickupOverride) ? pickupOverride : defaultPickupLocationId;
+  const dropoffLocationId =
+    dropoffOverride && car.dropoffLocationIds.includes(dropoffOverride)
+      ? dropoffOverride
+      : resolveDropoffLocation(car, pickupLocationId, initialDropoffLocationId);
+  const pickupOptions = car.pickupLocationIds.map((locationId) => ({
+    value: locationId,
+    label: locationName(locationId),
+  }));
+  const selectedPickupName = locationName(pickupLocationId);
+
   return (
     <Screen
       scroll
@@ -70,7 +109,13 @@ export default function CarDetailScreen() {
               {formatDailyRange(dailyPriceRange(car, insuranceOptions))}
             </Text>
           </View>
-          <Link href={{ pathname: '/booking/[carId]', params: { carId: car.id } }} asChild>
+          <Link
+            href={{
+              pathname: '/booking/[carId]',
+              params: { carId: car.id, pickupLocationId, dropoffLocationId },
+            }}
+            asChild
+          >
             <Button mode="contained" accessibilityRole="button" accessibilityLabel="Book this car">
               Book this car
             </Button>
@@ -107,7 +152,32 @@ export default function CarDetailScreen() {
           <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
             Pick up at
           </Text>
-          <Text variant="bodyLarge">{locationName(car.locationId)}</Text>
+          <Text variant="bodyLarge">{selectedPickupName}</Text>
+          {pickupOptions.length > 1 && (
+            <Button
+              mode="text"
+              compact
+              onPress={() => setShowOtherLocations((current) => !current)}
+              accessibilityRole="button"
+              accessibilityLabel="Or other locations"
+            >
+              {showOtherLocations ? 'Hide other locations' : 'Or other locations'}
+            </Button>
+          )}
+          {showOtherLocations && (
+            <ChipGroup
+              options={pickupOptions}
+              value={pickupLocationId}
+              onChange={(value) => {
+                if (!value) return;
+                setPickupOverride(value);
+                setDropoffOverride((current) =>
+                  current && car.dropoffLocationIds.includes(current) ? current : value,
+                );
+              }}
+              accessibilityLabel="Available pick-up locations"
+            />
+          )}
         </View>
 
         <Section

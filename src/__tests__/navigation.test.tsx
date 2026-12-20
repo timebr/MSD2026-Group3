@@ -150,4 +150,35 @@ describe('app navigation', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/bookings'));
     expect(screen.getByText('No bookings yet.')).toBeTruthy();
   });
+
+  it('does not show a logout action on my bookings', async () => {
+    await seedAccount();
+    const app = await renderApp();
+    await waitFor(() => expect(app.getPathname()).toBe('/welcome'));
+
+    await fireEvent.press(screen.getByLabelText('Log in'));
+    await logInWithSeededAccount();
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+
+    await fireEvent.press(screen.getByLabelText('My bookings'));
+    await waitFor(() => expect(app.getPathname()).toBe('/bookings'));
+    expect(screen.queryByLabelText('Log out')).toBeNull();
+  });
+
+  it('carries the searched pick-up city into car details and the booking form', async () => {
+    const app = await renderApp();
+    await waitFor(() => expect(app.getPathname()).toBe('/welcome'));
+    await fireEvent.press(screen.getByLabelText('Continue as guest'));
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+
+    await act(() =>
+      router.push({ pathname: '/car/[id]', params: { id: 'car-3', pickupLocationId: 'loc-aarhus-station' } }),
+    );
+    await waitFor(() => expect(screen.getByText('Aarhus Central Station')).toBeTruthy());
+
+    await fireEvent.press(screen.getByLabelText('Book this car'));
+    await waitFor(() => expect(app.getPathname()).toBe('/booking/car-3'));
+    await waitFor(() => expect(screen.getAllByText('Aarhus Central Station').length).toBeGreaterThan(0));
+    expect(screen.getByLabelText('Change pick-up location')).toBeTruthy();
+  });
 });

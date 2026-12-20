@@ -41,7 +41,7 @@ const paperSettings: ComponentProps<typeof PaperProvider>['settings'] = {
   ),
 };
 
-const BOOT_FILTERS = { locationId: undefined, type: undefined };
+const BOOT_FILTERS = { locationId: undefined, dropoffLocationId: undefined, type: undefined };
 const MIN_LOADING_MS = process.env.NODE_ENV === 'test' ? 0 : 600;
 
 function AppShell() {

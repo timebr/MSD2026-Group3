@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { PaperProvider } from 'react-native-paper';
 
 import { SearchFiltersModal } from '@/components/search-filters-modal';
@@ -6,12 +6,12 @@ import type { CarFilters } from '@/models/car';
 import type { Location } from '@/models/location';
 
 const locations: Location[] = [
-  { id: 'loc-cph', name: 'Copenhagen', address: 'Copenhagen' },
-  { id: 'loc-aarhus', name: 'Aarhus', address: 'Aarhus' },
+  { id: 'loc-cph', name: 'Copenhagen Airport', address: 'Copenhagen' },
+  { id: 'loc-aarhus', name: 'Aarhus Central Station', address: 'Aarhus' },
 ];
 
 describe('SearchFiltersModal', () => {
-  it('shows the options with their accessibility labels and applies, deselects and clears filters', async () => {
+  it('filters locations by text and applies typed filters', async () => {
     const onChange = jest.fn();
     const onClose = jest.fn();
     const onClear = jest.fn();
@@ -30,7 +30,7 @@ describe('SearchFiltersModal', () => {
     );
 
     const view = await render(renderWithValue({ locationId: 'loc-cph', type: 'suv', maxPricePerDay: 60 }));
-    const { getByLabelText } = view;
+    const { getByLabelText, queryByLabelText } = view;
     const press = async (label: string) => {
       await act(async () => {
         fireEvent.press(getByLabelText(label));
@@ -39,52 +39,69 @@ describe('SearchFiltersModal', () => {
 
     for (const label of [
       'Search filters',
-      'Pick-up location',
-      'Copenhagen',
-      'Aarhus',
+      'Search pick-up location',
+      'Pick-up location options',
+      'Search drop-off location',
+      'Drop-off location options',
       'Car type',
-      'city',
-      'suv',
-      'estate',
-      'van',
-      'luxury',
       'Max price per day',
-      'Any',
-      '40',
-      '60',
-      '80',
       'Clear filters',
       'Done',
     ]) {
       expect(getByLabelText(label)).toBeTruthy();
     }
+    expect(queryByLabelText('Any')).toBeNull();
 
-    await press('Aarhus');
-    expect(onChange).toHaveBeenCalledWith({ locationId: 'loc-aarhus', type: 'suv', maxPricePerDay: 60 });
+    await act(async () => {
+      fireEvent.changeText(getByLabelText('Search pick-up location'), 'Aar');
+    });
 
-    await press('estate');
-    expect(onChange).toHaveBeenCalledWith({ locationId: 'loc-cph', type: 'estate', maxPricePerDay: 60 });
-
-    await press('40');
-    expect(onChange).toHaveBeenCalledWith({ locationId: 'loc-cph', type: 'suv', maxPricePerDay: 40 });
+    const pickupGroup = within(view.getByLabelText('Pick-up location options'));
+    await act(async () => {
+      fireEvent.press(pickupGroup.getByLabelText('Aarhus Central Station'));
+    });
+    expect(onChange).toHaveBeenCalledWith({
+      locationId: 'loc-aarhus',
+      dropoffLocationId: undefined,
+      type: 'suv',
+      maxPricePerDay: 60,
+    });
 
     onChange.mockClear();
-    await view.rerender(renderWithValue({ locationId: 'loc-cph', type: 'city', maxPricePerDay: 40 }));
-
-    await press('Copenhagen');
+    await view.rerender(renderWithValue({ locationId: 'loc-aarhus', type: 'suv', maxPricePerDay: 60 }));
+    await act(async () => {
+      fireEvent.press(within(view.getByLabelText('Pick-up location options')).getByLabelText('Aarhus Central Station'));
+    });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ locationId: undefined }));
 
-    await press('city');
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ type: undefined }));
+    onChange.mockClear();
+    await act(async () => {
+      fireEvent.changeText(getByLabelText('Max price per day'), '40');
+    });
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ maxPricePerDay: 40 }));
 
-    await press('40');
+    onChange.mockClear();
+    await act(async () => {
+      fireEvent.changeText(getByLabelText('Max price per day'), '');
+    });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ maxPricePerDay: undefined }));
 
-    await press('Any');
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ maxPricePerDay: undefined }));
+    await act(async () => {
+      fireEvent.changeText(getByLabelText('Search drop-off location'), 'Copen');
+    });
+    const dropoffGroup = within(view.getByLabelText('Drop-off location options'));
+    await act(async () => {
+      fireEvent.press(dropoffGroup.getByLabelText('Copenhagen Airport'));
+    });
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ dropoffLocationId: 'loc-cph' }));
 
     await press('Clear filters');
-    expect(onClear).toHaveBeenCalledWith({ locationId: undefined, type: undefined, maxPricePerDay: undefined });
+    expect(onClear).toHaveBeenCalledWith({
+      locationId: undefined,
+      dropoffLocationId: undefined,
+      type: undefined,
+      maxPricePerDay: undefined,
+    });
 
     await press('Done');
     expect(onClose).toHaveBeenCalledTimes(1);

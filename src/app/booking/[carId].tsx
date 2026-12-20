@@ -26,7 +26,11 @@ import type { Location } from '@/models/location';
 import { bookingFormSchema, type BookingFormValues } from '@/validation/booking';
 
 export default function BookingFormScreen() {
-  const { carId } = useLocalSearchParams<{ carId: string }>();
+  const { carId, pickupLocationId, dropoffLocationId } = useLocalSearchParams<{
+    carId: string;
+    pickupLocationId?: string;
+    dropoffLocationId?: string;
+  }>();
   const { data: car, isLoading } = useCar(carId);
   const { data: locations } = useLocations();
   const { data: insuranceOptions } = useInsurance();
@@ -47,21 +51,52 @@ export default function BookingFormScreen() {
     );
   }
 
-  return <BookingForm car={car} locations={locations} insuranceOptions={insuranceOptions} />;
+  return (
+    <BookingForm
+      car={car}
+      locations={locations}
+      insuranceOptions={insuranceOptions}
+      initialPickupLocationId={pickupLocationId}
+      initialDropoffLocationId={dropoffLocationId}
+    />
+  );
 }
 
 function BookingForm({
   car,
   locations,
   insuranceOptions,
+  initialPickupLocationId,
+  initialDropoffLocationId,
 }: {
   car: Car;
   locations: Location[];
   insuranceOptions: Insurance[];
+  initialPickupLocationId?: string;
+  initialDropoffLocationId?: string;
 }) {
   const theme = useTheme();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const locationOptions = locations.map((location) => ({ value: location.id, label: location.name }));
+  const [showPickupOptions, setShowPickupOptions] = useState(false);
+  const [showDropoffOptions, setShowDropoffOptions] = useState(false);
+  const defaultPickupLocationId =
+    initialPickupLocationId && car.pickupLocationIds.includes(initialPickupLocationId)
+      ? initialPickupLocationId
+      : (car.pickupLocationIds[0] ?? car.locationId);
+  const defaultDropoffLocationId =
+    initialDropoffLocationId && car.dropoffLocationIds.includes(initialDropoffLocationId)
+      ? initialDropoffLocationId
+      : defaultPickupLocationId && car.dropoffLocationIds.includes(defaultPickupLocationId)
+        ? defaultPickupLocationId
+        : (car.dropoffLocationIds[0] ?? defaultPickupLocationId);
+  const pickupOptions = car.pickupLocationIds.map((id) => ({
+    value: id,
+    label: locations.find((location) => location.id === id)?.name ?? id,
+  }));
+  const dropoffOptions = car.dropoffLocationIds.map((id) => ({
+    value: id,
+    label: locations.find((location) => location.id === id)?.name ?? id,
+  }));
 
   const {
     control,
@@ -70,8 +105,8 @@ function BookingForm({
   } = useForm<BookingFormValues>({
     resolver: zodResolver(bookingFormSchema),
     defaultValues: {
-      pickupLocationId: car.locationId,
-      dropoffLocationId: car.locationId,
+      pickupLocationId: defaultPickupLocationId,
+      dropoffLocationId: defaultDropoffLocationId,
       startDate: '',
       endDate: '',
       insuranceId: insuranceOptions[0]?.id,
@@ -147,12 +182,34 @@ function BookingForm({
               control={control}
               name="pickupLocationId"
               render={({ field }) => (
-                <ChipGroup
-                  options={locationOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  accessibilityLabel="Pick-up location"
-                />
+                <View style={styles.locationChoice}>
+                  <Text variant="bodyLarge">
+                    {pickupOptions.find((option) => option.value === field.value)?.label ?? field.value}
+                  </Text>
+                  {pickupOptions.length > 1 && (
+                    <Button
+                      mode="text"
+                      compact
+                      onPress={() => setShowPickupOptions((current) => !current)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Change pick-up location"
+                    >
+                      {showPickupOptions ? 'Hide pick-up locations' : 'Change pick-up location'}
+                    </Button>
+                  )}
+                  {showPickupOptions && (
+                    <ChipGroup
+                      options={pickupOptions}
+                      value={field.value}
+                      onChange={(value) => {
+                        if (!value) return;
+                        field.onChange(value);
+                        setShowPickupOptions(false);
+                      }}
+                      accessibilityLabel="Available pick-up locations"
+                    />
+                  )}
+                </View>
               )}
             />
           </FormField>
@@ -162,12 +219,34 @@ function BookingForm({
               control={control}
               name="dropoffLocationId"
               render={({ field }) => (
-                <ChipGroup
-                  options={locationOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  accessibilityLabel="Drop-off location"
-                />
+                <View style={styles.locationChoice}>
+                  <Text variant="bodyLarge">
+                    {dropoffOptions.find((option) => option.value === field.value)?.label ?? field.value}
+                  </Text>
+                  {dropoffOptions.length > 1 && (
+                    <Button
+                      mode="text"
+                      compact
+                      onPress={() => setShowDropoffOptions((current) => !current)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Change drop-off location"
+                    >
+                      {showDropoffOptions ? 'Hide drop-off locations' : 'Change drop-off location'}
+                    </Button>
+                  )}
+                  {showDropoffOptions && (
+                    <ChipGroup
+                      options={dropoffOptions}
+                      value={field.value}
+                      onChange={(value) => {
+                        if (!value) return;
+                        field.onChange(value);
+                        setShowDropoffOptions(false);
+                      }}
+                      accessibilityLabel="Available drop-off locations"
+                    />
+                  )}
+                </View>
               )}
             />
           </FormField>
@@ -218,6 +297,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontWeight: '700',
+  },
+  locationChoice: {
+    gap: Spacing.one,
+    alignItems: 'flex-start',
   },
   buttonContent: {
     paddingVertical: Spacing.one,

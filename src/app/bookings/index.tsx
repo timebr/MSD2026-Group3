@@ -1,7 +1,7 @@
-import { Link, router, Stack } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Button, Card, Switch, Text, useTheme } from 'react-native-paper';
+import { Card, Switch, Text, useTheme } from 'react-native-paper';
 
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
@@ -63,7 +63,6 @@ export default function BookingsListScreen() {
 
   return (
     <Screen padded={false}>
-
       <View style={styles.top}>
         <SyncStatusBanner />
       </View>
