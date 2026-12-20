@@ -41,10 +41,7 @@ describe('resolveBookingLocations', () => {
 
   it('uses legacy locationId when pickup locations are missing', () => {
     expect(
-      resolveBookingLocations(
-        { locationId: 'loc-legacy', pickupLocationIds: [], dropoffLocationIds: [] },
-        {},
-      ),
+      resolveBookingLocations({ locationId: 'loc-legacy', pickupLocationIds: [], dropoffLocationIds: [] }, {}),
     ).toEqual({ pickupLocationId: 'loc-legacy', dropoffLocationId: 'loc-legacy' });
   });
 });

@@ -26,11 +26,11 @@ function monthLabel(date: Date): string {
   return date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 
-function buildDays(month: Date): Array<Date | null> {
+function buildDays(month: Date): (Date | null)[] {
   const first = startOfMonth(month);
   const offset = (first.getDay() + 6) % 7; // Monday-first
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const cells: Array<Date | null> = [];
+  const cells: (Date | null)[] = [];
 
   for (let index = 0; index < offset; index += 1) cells.push(null);
   for (let day = 1; day <= daysInMonth; day += 1) {

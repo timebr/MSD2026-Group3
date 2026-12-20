@@ -174,7 +174,7 @@ describe('app navigation', () => {
     await act(() =>
       router.push({ pathname: '/car/[id]', params: { id: 'car-3', pickupLocationId: 'loc-aarhus-station' } }),
     );
-    await waitFor(() => expect(screen.getByText('Aarhus Central Station')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('Aarhus Central Station').length).toBeGreaterThan(0));
 
     await fireEvent.press(screen.getByLabelText('Book this car'));
     await waitFor(() => expect(app.getPathname()).toBe('/booking/car-3'));

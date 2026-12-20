@@ -22,6 +22,7 @@ async function syncStates() {
 describe('syncPendingBookings', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
+    await AsyncStorage.setItem('bookings:v4', JSON.stringify([]));
     setSimulateSyncFailure(false);
   });
 

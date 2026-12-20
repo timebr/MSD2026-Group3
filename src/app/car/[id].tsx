@@ -72,9 +72,7 @@ export default function CarDetailScreen() {
   const requestedPickupLocationId =
     pickupOverride && car.pickupLocationIds.includes(pickupOverride) ? pickupOverride : initialPickupLocationId;
   const requestedDropoffLocationId =
-    dropoffOverride && car.dropoffLocationIds.includes(dropoffOverride)
-      ? dropoffOverride
-      : initialDropoffLocationId;
+    dropoffOverride && car.dropoffLocationIds.includes(dropoffOverride) ? dropoffOverride : initialDropoffLocationId;
   const { pickupLocationId, dropoffLocationId } = resolveBookingLocations(car, {
     pickupLocationId: requestedPickupLocationId,
     dropoffLocationId: requestedDropoffLocationId,
