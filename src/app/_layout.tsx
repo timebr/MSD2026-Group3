@@ -21,6 +21,8 @@ const ICON_GLYPHS: Record<string, string> = {
   check: '✓',
   'sort-ascending': '↑',
   'sort-descending': '↓',
+  'chevron-left': '‹',
+  'chevron-right': '›',
   calendar: '📅',
   close: '✕',
   'close-circle': '✕',

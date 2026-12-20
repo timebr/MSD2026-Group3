@@ -152,9 +152,9 @@ export default function CarDetailScreen() {
               compact
               onPress={() => setShowOtherLocations((current) => !current)}
               accessibilityRole="button"
-              accessibilityLabel="Or other locations"
+              accessibilityLabel="Or other pick-up locations"
             >
-              {showOtherLocations ? 'Hide other locations' : 'Or other locations'}
+              {showOtherLocations ? 'Hide pick-up locations' : 'Or other pick-up locations'}
             </Button>
           )}
           {showOtherLocations && (
@@ -165,7 +165,7 @@ export default function CarDetailScreen() {
                 if (!value) return;
                 setPickupOverride(value);
                 setDropoffOverride((current) =>
-                  current && car.dropoffLocationIds.includes(current) ? current : value,
+                  current && car.dropoffLocationIds.includes(current) ? current : undefined,
                 );
               }}
               accessibilityLabel="Available pick-up locations"
@@ -184,9 +184,9 @@ export default function CarDetailScreen() {
               compact
               onPress={() => setShowOtherDropoffLocations((current) => !current)}
               accessibilityRole="button"
-              accessibilityLabel="Or other locations"
+              accessibilityLabel="Or other drop-off locations"
             >
-              {showOtherDropoffLocations ? 'Hide other locations' : 'Or other locations'}
+              {showOtherDropoffLocations ? 'Hide drop-off locations' : 'Or other drop-off locations'}
             </Button>
           )}
           {showOtherDropoffLocations && (
