@@ -3,13 +3,11 @@ import { IconButton } from 'react-native-paper';
 import { useThemeMode, type ThemeMode } from '@/hooks/use-theme-mode';
 
 const NEXT_MODE: Record<ThemeMode, ThemeMode> = {
-  system: 'light',
   light: 'dark',
-  dark: 'system',
+  dark: 'light',
 };
 
 const ICON: Record<ThemeMode, string> = {
-  system: 'brightness-auto',
   light: 'weather-sunny',
   dark: 'weather-night',
 };

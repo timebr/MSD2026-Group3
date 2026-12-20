@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-export type ThemeMode = 'system' | 'light' | 'dark';
+export type ThemeMode = 'light' | 'dark';
 
 const THEME_MODE_KEY = 'theme-mode:v1';
 
@@ -15,12 +15,12 @@ interface ThemeModeState {
 const ThemeModeContext = createContext<ThemeModeState | null>(null);
 
 function isThemeMode(value: string | null): value is ThemeMode {
-  return value === 'system' || value === 'light' || value === 'dark';
+  return value === 'light' || value === 'dark';
 }
 
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
-  const [themeMode, setMode] = useState<ThemeMode>('system');
+  const [themeMode, setMode] = useState<ThemeMode | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -41,11 +41,11 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem(THEME_MODE_KEY, mode);
   }, []);
 
-  const resolvedColorScheme = themeMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : themeMode;
+  const resolvedColorScheme = themeMode ?? (systemScheme === 'dark' ? 'dark' : 'light');
 
   const value = useMemo(
-    () => ({ themeMode, resolvedColorScheme, setThemeMode }),
-    [themeMode, resolvedColorScheme, setThemeMode],
+    () => ({ themeMode: resolvedColorScheme, resolvedColorScheme, setThemeMode }),
+    [resolvedColorScheme, setThemeMode],
   );
 
   return <ThemeModeContext.Provider value={value}>{children}</ThemeModeContext.Provider>;
