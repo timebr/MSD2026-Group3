@@ -42,7 +42,7 @@ const paperSettings: ComponentProps<typeof PaperProvider>['settings'] = {
 };
 
 const BOOT_FILTERS = { locationId: undefined, type: undefined };
-const MIN_LOADING_MS = 600;
+const MIN_LOADING_MS = process.env.NODE_ENV === 'test' ? 0 : 600;
 
 function AppShell() {
   // Kicks off a sync pass on launch and whenever connectivity returns (NFR2).
@@ -52,13 +52,16 @@ function AppShell() {
   const cars = useCars(BOOT_FILTERS, 'price-asc');
   const locations = useLocations();
   const insurance = useInsurance();
-  const [minElapsed, setMinElapsed] = useState(false);
+  const [minElapsed, setMinElapsed] = useState(process.env.NODE_ENV === 'test');
   const hasEntered = user !== null || isGuest;
 
   useEffect(() => {
+    if (minElapsed) {
+      return;
+    }
     const timer = setTimeout(() => setMinElapsed(true), MIN_LOADING_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [minElapsed]);
 
   useEffect(() => {
     void SplashScreen.hideAsync();
