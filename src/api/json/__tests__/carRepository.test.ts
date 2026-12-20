@@ -24,6 +24,20 @@ describe('JsonCarRepository', () => {
     expect(suvs.every((car) => car.type === 'suv')).toBe(true);
   });
 
+  it('filters by maximum price per day', async () => {
+    const cars = await repository.listCars({ maxPricePerDay: 40 });
+    expect(cars.map((car) => car.id)).toEqual(['car-1', 'car-6']);
+  });
+
+  it('combines location, type and maximum price filters', async () => {
+    const cars = await repository.listCars({
+      locationId: 'loc-odense-centre',
+      type: 'city',
+      maxPricePerDay: 40,
+    });
+    expect(cars.map((car) => car.id)).toEqual(['car-6']);
+  });
+
   it('sorts by price ascending', async () => {
     const cars = await repository.listCars(undefined, 'price-asc');
     const prices = cars.map((car) => car.pricePerDay);
