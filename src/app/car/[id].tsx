@@ -30,6 +30,7 @@ export default function CarDetailScreen() {
   const { width } = useWindowDimensions();
   const imageHeight = Math.min(Math.round(width * 0.6), 320);
   const [showOtherLocations, setShowOtherLocations] = useState(false);
+  const [showOtherDropoffLocations, setShowOtherDropoffLocations] = useState(false);
   const [pickupOverride, setPickupOverride] = useState<string | undefined>(undefined);
   const [dropoffOverride, setDropoffOverride] = useState<string | undefined>(undefined);
 
@@ -82,7 +83,12 @@ export default function CarDetailScreen() {
     value: locationId,
     label: locationName(locationId),
   }));
+  const dropoffOptions = car.dropoffLocationIds.map((locationId) => ({
+    value: locationId,
+    label: locationName(locationId),
+  }));
   const selectedPickupName = locationName(pickupLocationId);
+  const selectedDropoffName = locationName(dropoffLocationId);
 
   return (
     <Screen
@@ -165,6 +171,35 @@ export default function CarDetailScreen() {
                 );
               }}
               accessibilityLabel="Available pick-up locations"
+            />
+          )}
+        </View>
+
+        <View style={[styles.location, { borderColor: theme.colors.outlineVariant }]}>
+          <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+            Drop off to
+          </Text>
+          <Text variant="bodyLarge">{selectedDropoffName}</Text>
+          {dropoffOptions.length > 1 && (
+            <Button
+              mode="text"
+              compact
+              onPress={() => setShowOtherDropoffLocations((current) => !current)}
+              accessibilityRole="button"
+              accessibilityLabel="Or other locations"
+            >
+              {showOtherDropoffLocations ? 'Hide other locations' : 'Or other locations'}
+            </Button>
+          )}
+          {showOtherDropoffLocations && (
+            <ChipGroup
+              options={dropoffOptions}
+              value={dropoffLocationId}
+              onChange={(value) => {
+                if (!value) return;
+                setDropoffOverride(value);
+              }}
+              accessibilityLabel="Available drop-off locations"
             />
           )}
         </View>
