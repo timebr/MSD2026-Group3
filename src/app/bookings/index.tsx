@@ -47,7 +47,7 @@ function SimulateFailureToggle() {
 
 export default function BookingsListScreen() {
   const theme = useTheme();
-  const { user, logOut } = useAuth();
+  const { user } = useAuth();
   const { data: bookings, isLoading, isRefetching, refetch } = useMyBookings();
   const locationName = useLocationName();
 
@@ -63,21 +63,6 @@ export default function BookingsListScreen() {
 
   return (
     <Screen padded={false}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Button
-              mode="text"
-              compact
-              onPress={() => logOut()}
-              accessibilityRole="button"
-              accessibilityLabel="Log out"
-            >
-              Log out
-            </Button>
-          ),
-        }}
-      />
 
       <View style={styles.top}>
         <SyncStatusBanner />
