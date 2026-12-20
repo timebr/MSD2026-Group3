@@ -1,24 +1,20 @@
 import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { Button, Surface, Text, useTheme } from 'react-native-paper';
+import { Button, Text, useTheme } from 'react-native-paper';
 
 import { CarCard } from '@/components/car-card';
-import { ChipGroup } from '@/components/chip-group';
 import { EmptyState } from '@/components/empty-state';
 import { InlineNotice } from '@/components/inline-notice';
 import { LoadingState } from '@/components/loading-state';
 import { Screen } from '@/components/screen';
+import { SearchFiltersModal } from '@/components/search-filters-modal';
 import { SyncStatusBanner } from '@/components/sync-status-banner';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useCars, useInsurance, useLocations } from '@/hooks/use-cars';
-import type { CarSort, CarType } from '@/models/car';
-
-const CAR_TYPES: CarType[] = ['city', 'suv', 'estate', 'van', 'luxury'];
-const TYPE_OPTIONS = CAR_TYPES.map((carType) => ({ value: carType, label: carType }));
+import type { CarFilters, CarSort, CarType } from '@/models/car';
 
 export default function CarListScreen() {
   const theme = useTheme();
@@ -29,16 +25,33 @@ export default function CarListScreen() {
   const { data: insuranceOptions = [] } = useInsurance();
   const [locationId, setLocationId] = useState<string | undefined>(undefined);
   const [type, setType] = useState<CarType | undefined>(undefined);
+  const [maxPricePerDay, setMaxPricePerDay] = useState<number | undefined>(undefined);
   const [sort, setSort] = useState<CarSort>('price-asc');
+  const [searchVisible, setSearchVisible] = useState(false);
 
-  const filters = useMemo(() => ({ locationId, type }), [locationId, type]);
+  const filters = useMemo(() => ({ locationId, type, maxPricePerDay }), [locationId, type, maxPricePerDay]);
   const { data: cars, isLoading, isError, isRefetching, refetch } = useCars(filters, sort);
-  const hasFilters = Boolean(locationId || type);
+  const hasFilters = Boolean(locationId || type || maxPricePerDay !== undefined);
   const resultLabel = cars ? `${cars.length} car${cars.length === 1 ? '' : 's'}` : '';
+
+  const activeFilterLabels = useMemo(() => {
+    const labels: string[] = [];
+    if (locationId) labels.push(locations.find((location) => location.id === locationId)?.name ?? locationId);
+    if (type) labels.push(type);
+    if (maxPricePerDay !== undefined) labels.push(`up to ${maxPricePerDay}/day`);
+    return labels.join(' · ');
+  }, [locationId, type, maxPricePerDay, locations]);
 
   const clearFilters = () => {
     setLocationId(undefined);
     setType(undefined);
+    setMaxPricePerDay(undefined);
+  };
+
+  const applyFilters = (next: CarFilters) => {
+    setLocationId(next.locationId);
+    setType(next.type);
+    setMaxPricePerDay(next.maxPricePerDay);
   };
 
   return (
@@ -124,39 +137,36 @@ export default function CarListScreen() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <Surface
-              elevation={0}
-              style={[
-                styles.filters,
-                { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
-              ]}
-            >
-              <View style={styles.filter}>
-                <Text variant="labelLarge" style={[styles.filterLabel, { color: theme.colors.onSurfaceVariant }]}>
-                  Pick-up location
-                </Text>
-                <ChipGroup
-                  options={locations.map((location) => ({ value: location.id, label: location.name }))}
-                  value={locationId}
-                  onChange={setLocationId}
-                  allowDeselect
-                  accessibilityLabel="Pick-up location"
-                />
-              </View>
-
-              <View style={styles.filter}>
-                <Text variant="labelLarge" style={[styles.filterLabel, { color: theme.colors.onSurfaceVariant }]}>
-                  Car type
-                </Text>
-                <ChipGroup
-                  options={TYPE_OPTIONS}
-                  value={type}
-                  onChange={setType}
-                  allowDeselect
-                  accessibilityLabel="Car type"
-                />
-              </View>
-            </Surface>
+            <View style={styles.searchRow}>
+              <Button
+                mode="outlined"
+                compact
+                icon="magnify"
+                onPress={() => setSearchVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Search cars"
+              >
+                Search
+              </Button>
+              <Text
+                variant="bodyMedium"
+                numberOfLines={1}
+                style={[styles.searchSummary, { color: theme.colors.onSurfaceVariant }]}
+              >
+                {hasFilters ? activeFilterLabels : 'No filters applied'}
+              </Text>
+              {hasFilters && (
+                <Button
+                  mode="text"
+                  compact
+                  onPress={clearFilters}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear filters"
+                >
+                  Clear
+                </Button>
+              )}
+            </View>
 
             <View style={styles.toolbar}>
               {resultLabel ? (
@@ -189,7 +199,7 @@ export default function CarListScreen() {
           ) : (
             <EmptyState
               title={hasFilters ? 'No cars match those filters.' : 'No cars available right now.'}
-              description={hasFilters ? 'Try another pick-up location or car type.' : 'Please check back soon.'}
+              description={hasFilters ? 'Try changing the search filters.' : 'Please check back soon.'}
               action={
                 hasFilters ? (
                   <Button
@@ -205,6 +215,15 @@ export default function CarListScreen() {
             />
           )
         }
+      />
+
+      <SearchFiltersModal
+        visible={searchVisible}
+        locations={locations}
+        value={filters}
+        onChange={applyFilters}
+        onClose={() => setSearchVisible(false)}
+        onClear={applyFilters}
       />
     </Screen>
   );
@@ -233,17 +252,13 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingTop: Spacing.three,
   },
-  filters: {
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  filter: {
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.two,
   },
-  filterLabel: {
-    fontWeight: '700',
+  searchSummary: {
+    flex: 1,
   },
   toolbar: {
     flexDirection: 'row',
