@@ -3,8 +3,8 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 // theming primitives; importing from @react-navigation/native is an error.
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { type ComponentProps, useEffect, useState } from 'react';
-import { Text, useColorScheme } from 'react-native';
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import { Text } from 'react-native';
 import { PaperProvider, useTheme } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { persistOptions, queryClient } from '@/api/queryClient';
 import { navigationDarkTheme, navigationLightTheme, paperDarkTheme, paperLightTheme } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { useCars, useInsurance, useLocations } from '@/hooks/use-cars';
+import { ThemeModeProvider, useThemeMode } from '@/hooks/use-theme-mode';
 import { useAutoSync } from '@/offline/syncManager';
 
 SplashScreen.preventAutoHideAsync();
@@ -23,6 +24,9 @@ const ICON_GLYPHS: Record<string, string> = {
   calendar: '📅',
   close: '✕',
   'close-circle': '✕',
+  'brightness-auto': '◐',
+  'weather-sunny': '☀',
+  'weather-night': '☾',
 };
 
 const paperSettings: ComponentProps<typeof PaperProvider>['settings'] = {
@@ -99,20 +103,28 @@ function AppShell() {
   );
 }
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+function ThemedProviders({ children }: { children: ReactNode }) {
+  const { resolvedColorScheme } = useThemeMode();
+  const isDark = resolvedColorScheme === 'dark';
 
+  return (
+    <PaperProvider theme={isDark ? paperDarkTheme : paperLightTheme} settings={paperSettings}>
+      <ThemeProvider value={isDark ? navigationDarkTheme : navigationLightTheme}>{children}</ThemeProvider>
+    </PaperProvider>
+  );
+}
+
+export default function RootLayout() {
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <SafeAreaProvider>
-        <PaperProvider theme={isDark ? paperDarkTheme : paperLightTheme} settings={paperSettings}>
-          <ThemeProvider value={isDark ? navigationDarkTheme : navigationLightTheme}>
+        <ThemeModeProvider>
+          <ThemedProviders>
             <AuthProvider>
               <AppShell />
             </AuthProvider>
-          </ThemeProvider>
-        </PaperProvider>
+          </ThemedProviders>
+        </ThemeModeProvider>
       </SafeAreaProvider>
     </PersistQueryClientProvider>
   );

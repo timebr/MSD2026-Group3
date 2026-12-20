@@ -10,6 +10,7 @@ import { InlineNotice } from '@/components/inline-notice';
 import { LoadingState } from '@/components/loading-state';
 import { Screen } from '@/components/screen';
 import { SyncStatusBanner } from '@/components/sync-status-banner';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { useCars, useInsurance, useLocations } from '@/hooks/use-cars';
@@ -43,11 +44,14 @@ export default function CarListScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Link href="/bookings" asChild>
-              <Button mode="text" compact accessibilityRole="button" accessibilityLabel="My bookings">
-                My bookings
-              </Button>
-            </Link>
+            <View style={styles.headerRight}>
+              <ThemeToggle />
+              <Link href="/bookings" asChild>
+                <Button mode="text" compact accessibilityRole="button" accessibilityLabel="My bookings">
+                  My bookings
+                </Button>
+              </Link>
+            </View>
           ),
         }}
       />
@@ -185,6 +189,10 @@ export default function CarListScreen() {
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   top: {
     paddingHorizontal: Spacing.three,
