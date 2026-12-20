@@ -16,10 +16,12 @@ import { PriceSummary } from '@/components/price-summary';
 import { Screen } from '@/components/screen';
 import { Section } from '@/components/section';
 import { Spacing } from '@/constants/theme';
+import { isDateBlockedForCar } from '@/domain/availability';
 import { calculatePrice, formatMoney } from '@/domain/pricing';
-import { checkAvailability } from '@/hooks/use-bookings';
+import { checkAvailability, useBookings } from '@/hooks/use-bookings';
 import { useCar, useInsurance, useLocations } from '@/hooks/use-cars';
-import type { BookingDraft } from '@/models/booking';
+import { toDateString } from '@/utils/date';
+import type { Booking, BookingDraft } from '@/models/booking';
 import type { Car } from '@/models/car';
 import type { Insurance } from '@/models/insurance';
 import type { Location } from '@/models/location';
@@ -35,6 +37,7 @@ export default function BookingFormScreen() {
   const { data: car, isLoading } = useCar(carId);
   const { data: locations } = useLocations();
   const { data: insuranceOptions } = useInsurance();
+  const { data: bookings = [] } = useBookings();
 
   if (isLoading || !locations || !insuranceOptions) {
     return (
@@ -59,6 +62,7 @@ export default function BookingFormScreen() {
       insuranceOptions={insuranceOptions}
       initialPickupLocationId={pickupLocationId}
       initialDropoffLocationId={dropoffLocationId}
+      bookings={bookings}
     />
   );
 }
@@ -69,12 +73,14 @@ function BookingForm({
   insuranceOptions,
   initialPickupLocationId,
   initialDropoffLocationId,
+  bookings,
 }: {
   car: Car;
   locations: Location[];
   insuranceOptions: Insurance[];
   initialPickupLocationId?: string;
   initialDropoffLocationId?: string;
+  bookings: Booking[];
 }) {
   const theme = useTheme();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -131,12 +137,21 @@ function BookingForm({
     router.push({ pathname: '/checkout', params: { draft: JSON.stringify(draft) } });
   };
 
+  const isDateBlocked = (date: Date) => isDateBlockedForCar(bookings, car.id, toDateString(date));
+
   const dateInput = (name: 'startDate' | 'endDate', label: string) => (
     <FormField label={label} error={errors[name]?.message}>
       <Controller
         control={control}
         name={name}
-        render={({ field }) => <DateField value={field.value} onChange={field.onChange} accessibilityLabel={label} />}
+        render={({ field }) => (
+          <DateField
+            value={field.value}
+            onChange={field.onChange}
+            accessibilityLabel={label}
+            disabledDate={isDateBlocked}
+          />
+        )}
       />
     </FormField>
   );

@@ -1,110 +1,74 @@
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { Platform, StyleSheet, View } from 'react-native';
-import { Button, Text, TextInput, useTheme } from 'react-native-paper';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Button, Text, useTheme } from 'react-native-paper';
 
+import { AvailabilityCalendar } from '@/components/availability-calendar';
 import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
-import { toDateString } from '@/utils/date';
-
-function fromDateString(value: string): Date | undefined {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : undefined;
-}
 
 function startOfToday(): Date {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-/**
- * Native date picker on iOS and Android (works in Expo Go). The web build,
- * which the picker doesn't support, falls back to typing YYYY-MM-DD.
- */
 export function DateField({
   value,
   onChange,
   accessibilityLabel,
   minimumDate = startOfToday(),
+  disabledDate,
 }: {
   value: string;
   onChange: (value: string) => void;
   accessibilityLabel: string;
   minimumDate?: Date;
+  disabledDate?: (date: Date) => boolean;
 }) {
   const theme = useTheme();
-  const selected = fromDateString(value);
-
-  if (Platform.OS === 'web') {
-    return (
-      <TextInput
-        mode="outlined"
-        value={value}
-        onChangeText={onChange}
-        placeholder="YYYY-MM-DD"
-        accessibilityLabel={accessibilityLabel}
-        style={styles.input}
-      />
-    );
-  }
-
-  if (Platform.OS === 'ios') {
-    return (
-      <View style={[styles.iosRow, { borderColor: theme.colors.outlineVariant }]}>
-        <DateTimePicker
-          value={selected ?? minimumDate}
-          mode="date"
-          display="compact"
-          minimumDate={minimumDate}
-          onValueChange={(_event, date) => date && onChange(toDateString(date))}
-          accessibilityLabel={accessibilityLabel}
-        />
-        {!selected && (
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-            Tap to choose
-          </Text>
-        )}
-      </View>
-    );
-  }
+  const [open, setOpen] = useState(false);
 
   return (
-    <Button
-      mode="outlined"
-      onPress={() =>
-        DateTimePickerAndroid.open({
-          value: selected ?? minimumDate,
-          mode: 'date',
-          minimumDate,
-          // `onValueChange` fires only when the user confirms a date, so the
-          // old `event.type === 'set'` guard is no longer needed.
-          onValueChange: (_event, date) => date && onChange(toDateString(date)),
-        })
-      }
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      contentStyle={styles.androidButtonContent}
-      style={styles.input}
-    >
-      {selected ? value : 'Choose a date'}
-    </Button>
+    <View style={styles.container}>
+      <Button
+        mode="outlined"
+        onPress={() => setOpen((current) => !current)}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ expanded: open }}
+        contentStyle={styles.buttonContent}
+        style={[styles.input, { borderColor: theme.colors.outline }]}
+      >
+        {value || 'Choose a date'}
+      </Button>
+      {!value && !open && (
+        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          Tap to choose
+        </Text>
+      )}
+      {open && (
+        <AvailabilityCalendar
+          value={value}
+          minDate={minimumDate}
+          disabledDate={disabledDate}
+          onSelect={(nextValue) => {
+            onChange(nextValue);
+            setOpen(false);
+          }}
+        />
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    gap: Spacing.one,
+  },
   input: {
     borderRadius: Radius.md,
   },
-  androidButtonContent: {
+  buttonContent: {
     justifyContent: 'flex-start',
     paddingVertical: Spacing.two,
-  },
-  iosRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
   },
 });

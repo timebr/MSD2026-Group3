@@ -24,3 +24,26 @@ export function isCarAvailable(
       datesOverlap(startDate, endDate, booking.startDate, booking.endDate),
   );
 }
+
+function nextDateString(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const next = new Date(year, month - 1, day + 1);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
+}
+
+/** True when `date` falls inside an active booking range for the car; return day is free. */
+export function isDateBlockedForCar(
+  bookings: Booking[],
+  carId: string,
+  date: string,
+  ignoreBookingId?: string,
+): boolean {
+  return bookings.some(
+    (booking) =>
+      booking.carId === carId &&
+      booking.id !== ignoreBookingId &&
+      booking.status !== 'cancelled' &&
+      datesOverlap(date, nextDateString(date), booking.startDate, booking.endDate),
+  );
+}
