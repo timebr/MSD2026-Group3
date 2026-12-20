@@ -28,7 +28,7 @@ function monthLabel(date: Date): string {
 
 function buildDays(month: Date): (Date | null)[] {
   const first = startOfMonth(month);
-  const offset = (first.getDay() + 6) % 7; // Monday-first
+  const offset = (first.getDay() + 6) % 7;
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = [];
 
@@ -74,16 +74,18 @@ export function AvailabilityCalendar({
         <IconButton
           icon="chevron-left"
           size={20}
+          mode="outlined"
           onPress={() => setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
           accessibilityRole="button"
           accessibilityLabel="Previous month"
         />
-        <Text variant="titleSmall" style={styles.monthLabel}>
+        <Text variant="titleMedium" style={styles.monthLabel}>
           {monthLabel(visibleMonth)}
         </Text>
         <IconButton
           icon="chevron-right"
           size={20}
+          mode="outlined"
           onPress={() => setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
           accessibilityRole="button"
           accessibilityLabel="Next month"
@@ -92,7 +94,7 @@ export function AvailabilityCalendar({
 
       <View style={styles.weekRow}>
         {WEEK_DAYS.map((day) => (
-          <Text key={day} variant="labelSmall" style={[styles.weekDay, { color: theme.colors.onSurfaceVariant }]}>
+          <Text key={day} variant="labelMedium" style={[styles.weekDay, { color: theme.colors.onSurfaceVariant }]}>
             {day}
           </Text>
         ))}
@@ -120,17 +122,20 @@ export function AvailabilityCalendar({
               style={[
                 styles.dayCell,
                 styles.dayButton,
-                selectedDay && { backgroundColor: theme.colors.primary },
+                { borderColor: 'transparent' },
+                !selectedDay && !disabled && { backgroundColor: theme.colors.surface },
                 disabled && !selectedDay && { backgroundColor: theme.colors.surfaceVariant },
+                selectedDay && { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
               ]}
             >
               <Text
-                variant="bodySmall"
+                variant="bodyMedium"
                 style={[
                   styles.dayText,
                   { color: theme.colors.onSurface },
-                  outsideMonth && { color: theme.colors.onSurfaceVariant },
-                  disabled && { color: theme.colors.onSurfaceVariant, opacity: 0.45 },
+                  outsideMonth && !disabled && !selectedDay && { color: theme.colors.onSurfaceVariant },
+                  disabled && !selectedDay && styles.unavailableDayText,
+                  disabled && !selectedDay && { color: theme.colors.onSurfaceVariant },
                   selectedDay && { color: theme.colors.onPrimary, fontWeight: '700' },
                 ]}
               >
@@ -140,6 +145,36 @@ export function AvailabilityCalendar({
           );
         })}
       </View>
+
+      <View style={[styles.legend, { borderTopColor: theme.colors.outlineVariant }]}>
+        <View style={styles.legendItem}>
+          <View
+            style={[styles.legendDot, { borderColor: theme.colors.outline, backgroundColor: theme.colors.surface }]}
+          />
+          <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+            Available
+          </Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View
+            style={[
+              styles.legendDot,
+              { borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceVariant },
+            ]}
+          />
+          <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+            Unavailable
+          </Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View
+            style={[styles.legendDot, { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary }]}
+          />
+          <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+            Selected
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -148,8 +183,8 @@ const styles = StyleSheet.create({
   container: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
-    padding: Spacing.two,
-    gap: Spacing.one,
+    padding: Spacing.three,
+    gap: Spacing.two,
   },
   header: {
     flexDirection: 'row',
@@ -161,15 +196,18 @@ const styles = StyleSheet.create({
   },
   weekRow: {
     flexDirection: 'row',
+    marginBottom: Spacing.half,
   },
   weekDay: {
     width: `${100 / 7}%`,
     textAlign: 'center',
     paddingVertical: Spacing.half,
+    fontWeight: '600',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    rowGap: Spacing.half,
   },
   dayCell: {
     width: `${100 / 7}%`,
@@ -179,8 +217,31 @@ const styles = StyleSheet.create({
   },
   dayButton: {
     borderRadius: Radius.sm,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   dayText: {
     textAlign: 'center',
+  },
+  unavailableDayText: {
+    opacity: 0.45,
+    textDecorationLine: 'line-through',
+  },
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.three,
+    paddingTop: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  legendDot: {
+    width: 12,
+    height: 12,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });
