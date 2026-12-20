@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { persistOptions, queryClient } from '@/api/queryClient';
 import { navigationDarkTheme, navigationLightTheme, paperDarkTheme, paperLightTheme } from '@/constants/theme';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { useCars, useInsurance, useLocations } from '@/hooks/use-cars';
 import { ThemeModeProvider, useThemeMode } from '@/hooks/use-theme-mode';
@@ -80,6 +81,7 @@ function AppShell() {
         headerStyle: { backgroundColor: theme.colors.surface },
         headerTitleStyle: { color: theme.colors.onSurface, fontWeight: '600' },
         contentStyle: { backgroundColor: theme.colors.background },
+        headerRight: () => <ThemeToggle />,
       }}
     >
       {/*
