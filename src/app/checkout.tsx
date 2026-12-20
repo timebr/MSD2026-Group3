@@ -65,7 +65,7 @@ export default function CheckoutScreen() {
     setSubmitError(null);
     if (!user) {
       // Guests can browse, but a booking needs an account ("Tap Pay + not logged in" → S3).
-      router.push({ pathname: '/login', params: { mode: 'login' } });
+      router.push({ pathname: '/login', params: { mode: 'login', from: 'checkout' } });
       return;
     }
     try {

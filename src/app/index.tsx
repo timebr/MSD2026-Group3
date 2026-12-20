@@ -13,6 +13,7 @@ import { SyncStatusBanner } from '@/components/sync-status-banner';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
 import { useCars, useInsurance, useLocations } from '@/hooks/use-cars';
 import type { CarSort, CarType } from '@/models/car';
 
@@ -21,6 +22,7 @@ const TYPE_OPTIONS = CAR_TYPES.map((carType) => ({ value: carType, label: carTyp
 
 export default function CarListScreen() {
   const theme = useTheme();
+  const { user, logOut } = useAuth();
   // Set by checkout after a booking is placed.
   const { confirmedBookingId } = useLocalSearchParams<{ confirmedBookingId?: string }>();
   const { data: locations = [] } = useLocations();
@@ -43,6 +45,28 @@ export default function CarListScreen() {
     <Screen padded={false}>
       <Stack.Screen
         options={{
+          headerLeft: () =>
+            user ? (
+              <Button
+                mode="text"
+                compact
+                onPress={() => void logOut()}
+                accessibilityRole="button"
+                accessibilityLabel="Log out"
+              >
+                Logout
+              </Button>
+            ) : (
+              <Button
+                mode="text"
+                compact
+                onPress={() => router.push({ pathname: '/login', params: { mode: 'login', from: 'car-list' } })}
+                accessibilityRole="button"
+                accessibilityLabel="Login or sign up"
+              >
+                Login / Sign up
+              </Button>
+            ),
           headerRight: () => (
             <View style={styles.headerRight}>
               <ThemeToggle />

@@ -91,10 +91,10 @@ function AppShell() {
       <Stack.Protected guard={bootReady && hasEntered}>
         <Stack.Screen name="index" options={{ title: 'Available cars' }} />
         <Stack.Screen name="car/[id]" options={{ title: 'Car details' }} />
-        <Stack.Screen name="booking/[carId]" options={{ title: 'Book this car' }} />
+        <Stack.Screen name="booking/[carId]" options={{ title: 'Booking Details' }} />
         <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
         <Stack.Screen name="bookings/index" options={{ title: 'My bookings' }} />
-        <Stack.Screen name="bookings/[id]" options={{ title: 'Booking details' }} />
+        <Stack.Screen name="bookings/[id]" options={{ title: 'Booking Management' }} />
       </Stack.Protected>
       <Stack.Protected guard={bootReady}>
         <Stack.Screen name="login" options={{ title: 'Account' }} />
