@@ -23,6 +23,22 @@ async function renderApp() {
   return { getPathname: () => app.getPathname() };
 }
 
+async function seedAccount() {
+  await new LocalAuthRepository(fakeHash).signUp({
+    name: 'Elena',
+    email: 'elena@example.com',
+    password: 'secret123',
+  });
+  await new LocalAuthRepository(fakeHash).logOut();
+  jest.spyOn(Crypto, 'digestStringAsync').mockImplementation((_algorithm, text) => fakeHash(text));
+}
+
+async function logInWithSeededAccount() {
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'elena@example.com');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'secret123');
+  await fireEvent.press(screen.getByLabelText('Log in'));
+}
+
 describe('app navigation', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
@@ -98,5 +114,71 @@ describe('app navigation', () => {
     expect(screen.getByText('Booking confirmed!')).toBeTruthy();
     // Car details, booking form and checkout are closed, not left behind the list.
     expect(router.canGoBack()).toBe(false);
+  });
+
+  it('opens login from the car list and returns after login', async () => {
+    await seedAccount();
+    const app = await renderApp();
+    await waitFor(() => expect(app.getPathname()).toBe('/welcome'));
+
+    await fireEvent.press(screen.getByLabelText('Continue as guest'));
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+
+    await fireEvent.press(screen.getByLabelText('Login or sign up'));
+    await waitFor(() => expect(app.getPathname()).toBe('/login'));
+    await logInWithSeededAccount();
+
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+    expect(screen.getByLabelText('Log out')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Log out'));
+    await waitFor(() => expect(app.getPathname()).toBe('/welcome'));
+  });
+
+  it('redirects guests from my bookings to login and returns after login', async () => {
+    await seedAccount();
+    const app = await renderApp();
+    await waitFor(() => expect(app.getPathname()).toBe('/welcome'));
+
+    await fireEvent.press(screen.getByLabelText('Continue as guest'));
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+
+    await fireEvent.press(screen.getByLabelText('My bookings'));
+    await waitFor(() => expect(app.getPathname()).toBe('/login'));
+    await logInWithSeededAccount();
+
+    await waitFor(() => expect(app.getPathname()).toBe('/bookings'));
+    expect(screen.getByText('No bookings yet.')).toBeTruthy();
+  });
+
+  it('does not show a logout action on my bookings', async () => {
+    await seedAccount();
+    const app = await renderApp();
+    await waitFor(() => expect(app.getPathname()).toBe('/welcome'));
+
+    await fireEvent.press(screen.getByLabelText('Log in'));
+    await logInWithSeededAccount();
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+
+    await fireEvent.press(screen.getByLabelText('My bookings'));
+    await waitFor(() => expect(app.getPathname()).toBe('/bookings'));
+    expect(screen.queryByLabelText('Log out')).toBeNull();
+  });
+
+  it('carries the searched pick-up city into car details and the booking form', async () => {
+    const app = await renderApp();
+    await waitFor(() => expect(app.getPathname()).toBe('/welcome'));
+    await fireEvent.press(screen.getByLabelText('Continue as guest'));
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+
+    await act(() =>
+      router.push({ pathname: '/car/[id]', params: { id: 'car-3', pickupLocationId: 'loc-aarhus-station' } }),
+    );
+    await waitFor(() => expect(screen.getAllByText('Aarhus Central Station').length).toBeGreaterThan(0));
+
+    await fireEvent.press(screen.getByLabelText('Book this car'));
+    await waitFor(() => expect(app.getPathname()).toBe('/booking/car-3'));
+    await waitFor(() => expect(screen.getAllByText('Aarhus Central Station').length).toBeGreaterThan(0));
+    expect(screen.getByLabelText('Change pick-up location')).toBeTruthy();
   });
 });

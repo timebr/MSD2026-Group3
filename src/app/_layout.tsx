@@ -3,14 +3,17 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 // theming primitives; importing from @react-navigation/native is an error.
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { type ComponentProps, useEffect } from 'react';
-import { Text, useColorScheme } from 'react-native';
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import { Text } from 'react-native';
 import { PaperProvider, useTheme } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { persistOptions, queryClient } from '@/api/queryClient';
 import { navigationDarkTheme, navigationLightTheme, paperDarkTheme, paperLightTheme } from '@/constants/theme';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
+import { useCars, useInsurance, useLocations } from '@/hooks/use-cars';
+import { ThemeModeProvider, useThemeMode } from '@/hooks/use-theme-mode';
 import { useAutoSync } from '@/offline/syncManager';
 
 SplashScreen.preventAutoHideAsync();
@@ -19,9 +22,14 @@ const ICON_GLYPHS: Record<string, string> = {
   check: '✓',
   'sort-ascending': '↑',
   'sort-descending': '↓',
+  'chevron-left': '‹',
+  'chevron-right': '›',
   calendar: '📅',
   close: '✕',
   'close-circle': '✕',
+  'brightness-auto': '◐',
+  'weather-sunny': '☀',
+  'weather-night': '☾',
 };
 
 const paperSettings: ComponentProps<typeof PaperProvider>['settings'] = {
@@ -36,24 +44,34 @@ const paperSettings: ComponentProps<typeof PaperProvider>['settings'] = {
   ),
 };
 
+const BOOT_FILTERS = { locationId: undefined, dropoffLocationId: undefined, type: undefined };
+const MIN_LOADING_MS = process.env.NODE_ENV === 'test' ? 0 : 600;
+
 function AppShell() {
   // Kicks off a sync pass on launch and whenever connectivity returns (NFR2).
   useAutoSync();
   const theme = useTheme();
   const { ready, user, isGuest } = useAuth();
+  const cars = useCars(BOOT_FILTERS, 'price-asc');
+  const locations = useLocations();
+  const insurance = useInsurance();
+  const [minElapsed, setMinElapsed] = useState(process.env.NODE_ENV === 'test');
   const hasEntered = user !== null || isGuest;
 
-  // Keep the splash screen up until we know whether someone is logged in, so
-  // the welcome screen doesn't flash for returning users.
   useEffect(() => {
-    if (ready) {
-      SplashScreen.hideAsync();
+    if (minElapsed) {
+      return;
     }
-  }, [ready]);
+    const timer = setTimeout(() => setMinElapsed(true), MIN_LOADING_MS);
+    return () => clearTimeout(timer);
+  }, [minElapsed]);
 
-  if (!ready) {
-    return null;
-  }
+  useEffect(() => {
+    void SplashScreen.hideAsync();
+  }, []);
+
+  const dataReady = !cars.isLoading && !locations.isLoading && !insurance.isLoading;
+  const bootReady = ready && dataReady && minElapsed;
 
   return (
     <Stack
@@ -63,6 +81,7 @@ function AppShell() {
         headerStyle: { backgroundColor: theme.colors.surface },
         headerTitleStyle: { color: theme.colors.onSurface, fontWeight: '600' },
         contentStyle: { backgroundColor: theme.colors.background },
+        headerRight: () => <ThemeToggle />,
       }}
     >
       {/*
@@ -70,36 +89,49 @@ function AppShell() {
         using the app, so choosing "Continue as guest" or logging in only has to
         update useAuth() and the router moves to the right screen by itself.
       */}
-      <Stack.Protected guard={!hasEntered}>
+      <Stack.Protected guard={!bootReady}>
+        <Stack.Screen name="loading" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={bootReady && !hasEntered}>
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={hasEntered}>
+      <Stack.Protected guard={bootReady && hasEntered}>
         <Stack.Screen name="index" options={{ title: 'Available cars' }} />
         <Stack.Screen name="car/[id]" options={{ title: 'Car details' }} />
-        <Stack.Screen name="booking/[carId]" options={{ title: 'Book this car' }} />
+        <Stack.Screen name="booking/[carId]" options={{ title: 'Booking Details' }} />
         <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
         <Stack.Screen name="bookings/index" options={{ title: 'My bookings' }} />
-        <Stack.Screen name="bookings/[id]" options={{ title: 'Booking details' }} />
+        <Stack.Screen name="bookings/[id]" options={{ title: 'Booking Management' }} />
       </Stack.Protected>
-      <Stack.Screen name="login" options={{ title: 'Account' }} />
+      <Stack.Protected guard={bootReady}>
+        <Stack.Screen name="login" options={{ title: 'Account' }} />
+      </Stack.Protected>
     </Stack>
   );
 }
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+function ThemedProviders({ children }: { children: ReactNode }) {
+  const { resolvedColorScheme } = useThemeMode();
+  const isDark = resolvedColorScheme === 'dark';
 
+  return (
+    <PaperProvider theme={isDark ? paperDarkTheme : paperLightTheme} settings={paperSettings}>
+      <ThemeProvider value={isDark ? navigationDarkTheme : navigationLightTheme}>{children}</ThemeProvider>
+    </PaperProvider>
+  );
+}
+
+export default function RootLayout() {
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <SafeAreaProvider>
-        <PaperProvider theme={isDark ? paperDarkTheme : paperLightTheme} settings={paperSettings}>
-          <ThemeProvider value={isDark ? navigationDarkTheme : navigationLightTheme}>
+        <ThemeModeProvider>
+          <ThemedProviders>
             <AuthProvider>
               <AppShell />
             </AuthProvider>
-          </ThemeProvider>
-        </PaperProvider>
+          </ThemedProviders>
+        </ThemeModeProvider>
       </SafeAreaProvider>
     </PersistQueryClientProvider>
   );

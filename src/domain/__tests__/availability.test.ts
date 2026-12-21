@@ -1,4 +1,4 @@
-import { datesOverlap, isCarAvailable } from '@/domain/availability';
+import { datesOverlap, isCarAvailable, isDateBlockedForCar } from '@/domain/availability';
 import type { Booking } from '@/models/booking';
 
 function booking(overrides: Partial<Booking>): Booking {
@@ -39,5 +39,22 @@ describe('isCarAvailable', () => {
     expect(isCarAvailable([booking({ status: 'cancelled' })], 'car-1', '2026-10-06', '2026-10-07')).toBe(true);
     expect(isCarAvailable([booking({ carId: 'car-2' })], 'car-1', '2026-10-06', '2026-10-07')).toBe(true);
     expect(isCarAvailable([booking({})], 'car-1', '2026-10-06', '2026-10-09', 'b1')).toBe(true);
+  });
+});
+
+describe('isDateBlockedForCar', () => {
+  it('blocks dates inside an active booking range but keeps the return day free', () => {
+    const bookings = [booking({ startDate: '2026-10-05', endDate: '2026-10-08' })];
+
+    expect(isDateBlockedForCar(bookings, 'car-1', '2026-10-05')).toBe(true);
+    expect(isDateBlockedForCar(bookings, 'car-1', '2026-10-07')).toBe(true);
+    expect(isDateBlockedForCar(bookings, 'car-1', '2026-10-08')).toBe(false);
+    expect(isDateBlockedForCar(bookings, 'car-1', '2026-10-04')).toBe(false);
+  });
+
+  it('ignores cancelled bookings, other cars and the booking being edited', () => {
+    expect(isDateBlockedForCar([booking({ status: 'cancelled' })], 'car-1', '2026-10-06')).toBe(false);
+    expect(isDateBlockedForCar([booking({ carId: 'car-2' })], 'car-1', '2026-10-06')).toBe(false);
+    expect(isDateBlockedForCar([booking({})], 'car-1', '2026-10-06', 'b1')).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ import { InlineNotice } from '@/components/inline-notice';
 import { Screen } from '@/components/screen';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
+import { authSuccessAction } from '@/utils/auth-navigation';
 import { logInSchema, signUpSchema, type SignUpValues } from '@/validation/auth';
 
 type Mode = 'login' | 'signup';
@@ -26,18 +27,10 @@ export default function LoginScreen() {
   const [mode, setMode] = useState<Mode>(params.mode === 'signup' ? 'signup' : 'login');
 
   // Remount the form when switching modes so each gets its own validation.
-  return <AuthForm key={mode} mode={mode} onSwitchMode={setMode} fromWelcome={params.from === 'welcome'} />;
+  return <AuthForm key={mode} mode={mode} onSwitchMode={setMode} from={params.from} />;
 }
 
-function AuthForm({
-  mode,
-  onSwitchMode,
-  fromWelcome,
-}: {
-  mode: Mode;
-  onSwitchMode: (mode: Mode) => void;
-  fromWelcome: boolean;
-}) {
+function AuthForm({ mode, onSwitchMode, from }: { mode: Mode; onSwitchMode: (mode: Mode) => void; from?: string }) {
   const { logIn, signUp } = useAuth();
   const theme = useTheme();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -61,8 +54,9 @@ function AuthForm({
       } else {
         await logIn(values);
       }
-      if (fromWelcome) {
-        router.replace('/');
+      const action = authSuccessAction(from);
+      if (action.type === 'replace') {
+        router.replace(action.href);
       } else {
         router.back();
       }

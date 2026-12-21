@@ -11,7 +11,9 @@
     "pricePerDay": 29,
     "locationId": "loc-cph-airport",
     "imageUrl": "https://images.unsplash.com/photo-1502877338535-766e1452684a",
-    "description": "Compact city car, easy to park, great for short trips around town."
+    "description": "Compact city car, easy to park, great for short trips around town.",
+    "pickupLocationIds": ["loc-cph-airport", "loc-odense-centre"],
+    "dropoffLocationIds": ["loc-cph-airport", "loc-odense-centre"]
   },
   {
     "id": "car-2",
@@ -25,7 +27,9 @@
     "pricePerDay": 55,
     "locationId": "loc-cph-airport",
     "imageUrl": "https://images.unsplash.com/photo-1560958089-b8a1929cea89",
-    "description": "Electric sedan with autopilot. Lower running cost than a petrol equivalent."
+    "description": "Electric sedan with autopilot. Lower running cost than a petrol equivalent.",
+    "pickupLocationIds": ["loc-cph-airport"],
+    "dropoffLocationIds": ["loc-cph-airport", "loc-odense-centre"]
   },
   {
     "id": "car-3",
@@ -39,7 +43,9 @@
     "pricePerDay": 68,
     "locationId": "loc-odense-centre",
     "imageUrl": "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b",
-    "description": "Spacious 7-seat SUV, ideal for family trips with lots of luggage."
+    "description": "Spacious 7-seat SUV, ideal for family trips with lots of luggage.",
+    "pickupLocationIds": ["loc-odense-centre", "loc-aarhus-station"],
+    "dropoffLocationIds": ["loc-odense-centre", "loc-aarhus-station", "loc-cph-airport"]
   },
   {
     "id": "car-4",
@@ -53,7 +59,9 @@
     "pricePerDay": 72,
     "locationId": "loc-odense-centre",
     "imageUrl": "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf",
-    "description": "Premium SUV with a full safety suite, comfortable for longer motorway trips."
+    "description": "Premium SUV with a full safety suite, comfortable for longer motorway trips.",
+    "pickupLocationIds": ["loc-odense-centre"],
+    "dropoffLocationIds": ["loc-odense-centre", "loc-aarhus-station"]
   },
   {
     "id": "car-5",
@@ -67,7 +75,9 @@
     "pricePerDay": 45,
     "locationId": "loc-aarhus-station",
     "imageUrl": "https://images.unsplash.com/photo-1533106418989-88406c7cc8ca",
-    "description": "Hybrid estate car, good fuel economy for longer road trips."
+    "description": "Hybrid estate car, good fuel economy for longer road trips.",
+    "pickupLocationIds": ["loc-aarhus-station", "loc-cph-airport"],
+    "dropoffLocationIds": ["loc-aarhus-station", "loc-cph-airport"]
   },
   {
     "id": "car-6",
@@ -81,6 +91,8 @@
     "pricePerDay": 39,
     "locationId": "loc-odense-centre",
     "imageUrl": "https://images.unsplash.com/photo-1617814076367-b759c7d7e738",
-    "description": "Compact electric city car with Apple CarPlay, cheap to charge in Scandinavia."
+    "description": "Compact electric city car with Apple CarPlay, cheap to charge in Scandinavia.",
+    "pickupLocationIds": ["loc-odense-centre", "loc-aarhus-station"],
+    "dropoffLocationIds": ["loc-odense-centre", "loc-aarhus-station", "loc-cph-airport"]
   }
 ]

@@ -9,13 +9,23 @@ import { dailyPriceRange, formatDailyRange } from '@/domain/pricing';
 import type { Car } from '@/models/car';
 import type { Insurance } from '@/models/insurance';
 
-export function CarCard({ car, insuranceOptions }: { car: Car; insuranceOptions: Insurance[] }) {
+export function CarCard({
+  car,
+  insuranceOptions,
+  pickupLocationId,
+  dropoffLocationId,
+}: {
+  car: Car;
+  insuranceOptions: Insurance[];
+  pickupLocationId?: string;
+  dropoffLocationId?: string;
+}) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const imageHeight = Math.min(Math.round(width / 2.1), 220);
 
   return (
-    <Link href={{ pathname: '/car/[id]', params: { id: car.id } }} asChild>
+    <Link href={{ pathname: '/car/[id]', params: { id: car.id, pickupLocationId, dropoffLocationId } }} asChild>
       <Pressable accessibilityRole="button" accessibilityLabel={`View details for ${car.brand} ${car.model}`}>
         <Card mode="elevated" style={styles.card}>
           <Image source={{ uri: car.imageUrl }} style={[styles.image, { height: imageHeight }]} contentFit="cover" />
