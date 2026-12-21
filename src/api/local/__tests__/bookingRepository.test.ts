@@ -24,7 +24,7 @@ describe('LocalBookingRepository', () => {
   });
 
   it('seeds demo bookings only when storage is empty', async () => {
-    await AsyncStorage.clear();
+    await AsyncStorage.removeItem('bookings:v4');
     const bookings = await repository.listBookings();
     expect(bookings.length).toBeGreaterThan(0);
     expect(bookings.every((booking) => booking.id.startsWith('booking-seed-'))).toBe(true);
@@ -92,11 +92,30 @@ describe('LocalBookingRepository', () => {
 
   it('keeps a booking pending if it changed after the pushed snapshot', async () => {
     const pushed = await repository.createBooking(input);
-    await new Promise((resolve) => setTimeout(resolve, 5)); // make updatedAt differ
     await repository.updateBooking(pushed.id, { endDate: '2026-10-09' });
 
     await repository.setSyncState(pushed.id, 'synced', pushed.updatedAt);
 
     expect((await repository.getBooking(pushed.id))?.syncState).toBe('pending');
+  });
+
+  it('gives every change a new version, even within the same millisecond', async () => {
+    // Freeze the clock (only Date; AsyncStorage's mock still needs real timers).
+    jest.useFakeTimers({
+      now: new Date('2026-01-01T10:00:00.000Z'),
+      doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout', 'queueMicrotask'],
+    });
+    try {
+      const pushed = await repository.createBooking(input);
+      const edited = await repository.updateBooking(pushed.id, { endDate: '2026-10-09' });
+      const cancelled = await repository.cancelBooking(pushed.id);
+
+      expect(edited.updatedAt > pushed.updatedAt).toBe(true);
+      expect(cancelled.updatedAt > edited.updatedAt).toBe(true);
+      await repository.setSyncState(pushed.id, 'synced', pushed.updatedAt);
+      expect((await repository.getBooking(pushed.id))?.syncState).toBe('pending');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
