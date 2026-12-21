@@ -1,9 +1,14 @@
 import { Link, router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { Button, Card, Surface, Switch, Text, useTheme } from 'react-native-paper';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Button, Card, Switch, Text, useTheme } from 'react-native-paper';
 
+import { EmptyState } from '@/components/empty-state';
+import { LoadingState } from '@/components/loading-state';
+import { Screen } from '@/components/screen';
+import { StatusPill } from '@/components/status-pill';
 import { SyncStatusBanner } from '@/components/sync-status-banner';
+import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { formatMoney } from '@/domain/pricing';
 import { useAuth } from '@/hooks/use-auth';
@@ -12,10 +17,11 @@ import { useLocationName } from '@/hooks/use-cars';
 import type { Booking } from '@/models/booking';
 import { isSimulatingSyncFailure, setSimulateSyncFailure } from '@/offline/syncManager';
 
-function statusLabel(booking: Booking): string {
-  if (booking.syncState === 'pending') return `${booking.status} · waiting to sync`;
-  if (booking.syncState === 'failed') return `${booking.status} · sync failed`;
-  return booking.status;
+/** Local-write state worth surfacing on a card; synced bookings stay quiet. */
+function syncCaption(booking: Booking): string | null {
+  if (booking.syncState === 'pending') return 'waiting to sync';
+  if (booking.syncState === 'failed') return 'sync failed';
+  return null;
 }
 
 /** Dev builds only: lets the team demo the failed-sync state (S6b) without a backend. */
@@ -42,29 +48,34 @@ function SimulateFailureToggle() {
 export default function BookingsListScreen() {
   const theme = useTheme();
   const { user, logOut } = useAuth();
-  const { data: bookings, isLoading } = useMyBookings();
+  const { data: bookings, isLoading, isRefetching, refetch } = useMyBookings();
   const locationName = useLocationName();
 
   if (!user) {
     // "Tap My Bookings + not logged in" → S3.
     return (
-      <Surface style={[styles.container, styles.empty]} elevation={0}>
-        <Text variant="bodyLarge">Log in to see your bookings.</Text>
-        <Button
-          mode="contained"
-          onPress={() => router.push({ pathname: '/login', params: { mode: 'login' } })}
-          accessibilityRole="button"
-          accessibilityLabel="Log in"
-          contentStyle={styles.buttonContent}
-        >
-          Log in or create account
-        </Button>
-      </Surface>
+      <Screen>
+        <EmptyState
+          title="Log in to see your bookings."
+          description="Sign in or create an account to keep track of your trips."
+          action={
+            <Button
+              mode="contained"
+              onPress={() => router.push({ pathname: '/login', params: { mode: 'login' } })}
+              accessibilityRole="button"
+              accessibilityLabel="Log in"
+              contentStyle={styles.buttonContent}
+            >
+              Log in or create account
+            </Button>
+          }
+        />
+      </Screen>
     );
   }
 
   return (
-    <Surface style={styles.container} elevation={0}>
+    <Screen padded={false}>
       <Stack.Screen
         options={{
           headerRight: () => (
@@ -80,67 +91,114 @@ export default function BookingsListScreen() {
           ),
         }}
       />
-      <View style={styles.bannerWrapper}>
+
+      <View style={styles.top}>
         <SyncStatusBanner />
       </View>
+
       <FlatList
+        style={styles.fill}
         data={bookings}
         keyExtractor={(booking) => booking.id}
         contentContainerStyle={styles.list}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+          />
+        }
         ListHeaderComponent={__DEV__ ? <SimulateFailureToggle /> : null}
-        renderItem={({ item }) => (
-          <Link href={{ pathname: '/bookings/[id]', params: { id: item.id } }} asChild>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`View booking from ${item.startDate.slice(0, 10)}`}
-            >
-              <Card mode="elevated" style={styles.row}>
-                <Card.Content style={styles.rowContent}>
-                  <Text variant="titleMedium" style={styles.bold}>
-                    {locationName(item.pickupLocationId)} → {locationName(item.dropoffLocationId)}
-                  </Text>
-                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                    {item.startDate.slice(0, 10)} – {item.endDate.slice(0, 10)} · {formatMoney(item.price.totalPrice)}
-                  </Text>
-                  <Text variant="labelMedium" style={{ color: theme.colors.primary }}>
-                    {statusLabel(item)}
-                  </Text>
-                </Card.Content>
-              </Card>
-            </Pressable>
-          </Link>
-        )}
+        renderItem={({ item }) => {
+          const caption = syncCaption(item);
+          return (
+            <Link href={{ pathname: '/bookings/[id]', params: { id: item.id } }} asChild>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`View booking from ${item.startDate.slice(0, 10)}`}
+              >
+                <Card mode="elevated" style={styles.card}>
+                  <Card.Content style={styles.cardContent}>
+                    <View style={styles.cardHeader}>
+                      <Text variant="titleMedium" style={styles.route} numberOfLines={1}>
+                        {locationName(item.pickupLocationId)} → {locationName(item.dropoffLocationId)}
+                      </Text>
+                      <StatusPill label={item.status} tone={item.status === 'cancelled' ? 'neutral' : 'primary'} />
+                    </View>
+
+                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                      {item.startDate.slice(0, 10)} – {item.endDate.slice(0, 10)}
+                    </Text>
+
+                    <View style={styles.cardFooter}>
+                      <Text
+                        variant="bodySmall"
+                        style={{
+                          color: item.syncState === 'failed' ? theme.colors.error : theme.colors.onSurfaceVariant,
+                        }}
+                      >
+                        {caption}
+                      </Text>
+                      <Text variant="titleSmall" style={[styles.price, { color: theme.colors.primary }]}>
+                        {formatMoney(item.price.totalPrice)}
+                      </Text>
+                    </View>
+                  </Card.Content>
+                </Card>
+              </Pressable>
+            </Link>
+          );
+        }}
         ListEmptyComponent={
-          !isLoading ? (
-            <View style={styles.empty}>
-              <Text variant="bodyLarge">No bookings yet.</Text>
-            </View>
-          ) : null
+          isLoading ? (
+            <LoadingState />
+          ) : (
+            <EmptyState title="No bookings yet." description="Book a car and its details will show up here." />
+          )
         }
       />
-    </Surface>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  fill: {
     flex: 1,
   },
-  bannerWrapper: {
+  top: {
     paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.two,
   },
   list: {
+    flexGrow: 1,
     padding: Spacing.three,
     gap: Spacing.two,
   },
-  row: {
-    borderRadius: Spacing.three,
-    marginBottom: Spacing.two,
+  card: {
+    borderRadius: Radius.lg,
   },
-  rowContent: {
-    gap: Spacing.half,
+  cardContent: {
+    gap: Spacing.one,
   },
-  bold: {
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  route: {
+    flex: 1,
+    fontWeight: '700',
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    minHeight: 24,
+  },
+  price: {
     fontWeight: '700',
   },
   devRow: {
@@ -148,12 +206,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.two,
-  },
-  empty: {
-    padding: Spacing.four,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
   },
   buttonContent: {
     paddingVertical: Spacing.one,

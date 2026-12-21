@@ -2,12 +2,19 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, HelperText, Surface, Text } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { Button, Text, useTheme } from 'react-native-paper';
 
+import { BottomBar } from '@/components/bottom-bar';
 import { ChipGroup } from '@/components/chip-group';
 import { DateField } from '@/components/date-field';
+import { EmptyState } from '@/components/empty-state';
+import { FormField } from '@/components/form-field';
+import { InlineNotice } from '@/components/inline-notice';
+import { LoadingState } from '@/components/loading-state';
 import { PriceSummary } from '@/components/price-summary';
+import { Screen } from '@/components/screen';
+import { Section } from '@/components/section';
 import { Spacing } from '@/constants/theme';
 import { calculatePrice, formatMoney } from '@/domain/pricing';
 import { checkAvailability } from '@/hooks/use-bookings';
@@ -26,18 +33,17 @@ export default function BookingFormScreen() {
 
   if (isLoading || !locations || !insuranceOptions) {
     return (
-      <Surface style={styles.center} elevation={0}>
-        <ActivityIndicator />
-        <Text variant="bodyMedium">Loading…</Text>
-      </Surface>
+      <Screen>
+        <LoadingState />
+      </Screen>
     );
   }
 
   if (!car) {
     return (
-      <Surface style={styles.center} elevation={0}>
-        <Text variant="bodyLarge">Car not found.</Text>
-      </Surface>
+      <Screen>
+        <EmptyState title="Car not found." description="It may have been removed from the fleet." />
+      </Screen>
     );
   }
 
@@ -53,6 +59,7 @@ function BookingForm({
   locations: Location[];
   insuranceOptions: Insurance[];
 }) {
+  const theme = useTheme();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const locationOptions = locations.map((location) => ({ value: location.id, label: location.name }));
 
@@ -94,83 +101,84 @@ function BookingForm({
   };
 
   const dateInput = (name: 'startDate' | 'endDate', label: string) => (
-    <View style={styles.field}>
-      <Text variant="titleSmall" style={styles.bold}>
-        {label}
-      </Text>
+    <FormField label={label} error={errors[name]?.message}>
       <Controller
         control={control}
         name={name}
         render={({ field }) => <DateField value={field.value} onChange={field.onChange} accessibilityLabel={label} />}
       />
-      {errors[name] && (
-        <HelperText type="error" padding="none">
-          {errors[name]?.message}
-        </HelperText>
-      )}
-    </View>
+    </FormField>
   );
 
   return (
-    <Surface style={styles.container} elevation={0}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="headlineSmall" style={styles.bold}>
-          {car.brand} {car.model}
-        </Text>
-
-        <View style={styles.field}>
-          <Text variant="titleSmall" style={styles.bold}>
-            Pick-up location
+    <Screen
+      scroll
+      padded={false}
+      footer={
+        <BottomBar>
+          <Button
+            mode="contained"
+            onPress={handleSubmit(onSubmit)}
+            loading={isSubmitting}
+            disabled={isSubmitting}
+            accessibilityRole="button"
+            accessibilityLabel="Continue to checkout"
+            style={styles.fill}
+            contentStyle={styles.buttonContent}
+          >
+            Continue to checkout
+          </Button>
+        </BottomBar>
+      }
+    >
+      <View style={styles.body}>
+        <View style={styles.heading}>
+          <Text variant="headlineSmall" style={styles.title}>
+            {car.brand} {car.model}
           </Text>
-          <Controller
-            control={control}
-            name="pickupLocationId"
-            render={({ field }) => (
-              <ChipGroup
-                options={locationOptions}
-                value={field.value}
-                onChange={field.onChange}
-                accessibilityLabel="Pick-up location"
-              />
-            )}
-          />
-          {errors.pickupLocationId && (
-            <HelperText type="error" padding="none">
-              {errors.pickupLocationId.message}
-            </HelperText>
-          )}
+          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+            Choose where and when to pick the car up.
+          </Text>
         </View>
 
-        <View style={styles.field}>
-          <Text variant="titleSmall" style={styles.bold}>
-            Drop-off location
-          </Text>
-          <Controller
-            control={control}
-            name="dropoffLocationId"
-            render={({ field }) => (
-              <ChipGroup
-                options={locationOptions}
-                value={field.value}
-                onChange={field.onChange}
-                accessibilityLabel="Drop-off location"
-              />
-            )}
-          />
-          {errors.dropoffLocationId && (
-            <HelperText type="error" padding="none">
-              {errors.dropoffLocationId.message}
-            </HelperText>
-          )}
-        </View>
+        <Section title="Locations">
+          <FormField label="Pick-up location" error={errors.pickupLocationId?.message}>
+            <Controller
+              control={control}
+              name="pickupLocationId"
+              render={({ field }) => (
+                <ChipGroup
+                  options={locationOptions}
+                  value={field.value}
+                  onChange={field.onChange}
+                  accessibilityLabel="Pick-up location"
+                />
+              )}
+            />
+          </FormField>
 
-        {dateInput('startDate', 'Pick-up date')}
-        {dateInput('endDate', 'Return date')}
+          <FormField label="Drop-off location" error={errors.dropoffLocationId?.message}>
+            <Controller
+              control={control}
+              name="dropoffLocationId"
+              render={({ field }) => (
+                <ChipGroup
+                  options={locationOptions}
+                  value={field.value}
+                  onChange={field.onChange}
+                  accessibilityLabel="Drop-off location"
+                />
+              )}
+            />
+          </FormField>
+        </Section>
 
-        <View style={styles.field}>
-          <Text variant="titleSmall" style={styles.bold}>
-            Insurance
-          </Text>
+        <Section title="Dates" description="The price updates as you change the dates.">
+          {dateInput('startDate', 'Pick-up date')}
+          {dateInput('endDate', 'Return date')}
+        </Section>
+
+        <Section title="Insurance">
           <Controller
             control={control}
             name="insuranceId"
@@ -186,57 +194,32 @@ function BookingForm({
               />
             )}
           />
-        </View>
+        </Section>
 
         {preview.success && <PriceSummary price={priceFor(preview.data)} />}
 
-        {submitError && (
-          <HelperText type="error" padding="none">
-            {submitError}
-          </HelperText>
-        )}
-
-        <Button
-          mode="contained"
-          onPress={handleSubmit(onSubmit)}
-          loading={isSubmitting}
-          disabled={isSubmitting}
-          accessibilityRole="button"
-          accessibilityLabel="Continue to checkout"
-          style={styles.submitButton}
-          contentStyle={styles.submitButtonContent}
-        >
-          Continue to checkout
-        </Button>
-      </ScrollView>
-    </Surface>
+        {submitError ? <InlineNotice tone="error" message={submitError} /> : null}
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  fill: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-  },
-  content: {
+  body: {
+    gap: Spacing.four,
     padding: Spacing.three,
-    gap: Spacing.three,
+    paddingBottom: Spacing.five,
   },
-  field: {
+  heading: {
     gap: Spacing.one,
   },
-  bold: {
+  title: {
     fontWeight: '700',
   },
-  submitButton: {
-    marginTop: Spacing.two,
-  },
-  submitButtonContent: {
+  buttonContent: {
     paddingVertical: Spacing.one,
   },
 });

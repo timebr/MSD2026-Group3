@@ -1,29 +1,26 @@
 import { Link, Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
-import { Button, Surface, Text } from 'react-native-paper';
+import { Button } from 'react-native-paper';
 
-import { Spacing } from '@/constants/theme';
+import { EmptyState } from '@/components/empty-state';
+import { Screen } from '@/components/screen';
 
 export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Not found' }} />
-      <Surface style={styles.container} elevation={0}>
-        <Text variant="headlineMedium">This screen doesn&apos;t exist.</Text>
-        <Link href="/" asChild>
-          <Button mode="contained">Go to the car list</Button>
-        </Link>
-      </Surface>
+      <Screen>
+        <EmptyState
+          title="This screen doesn't exist."
+          description="The link may be broken, or the page may have moved."
+          action={
+            <Link href="/" asChild>
+              <Button mode="contained" accessibilityRole="button" accessibilityLabel="Go to the car list">
+                Go to the car list
+              </Button>
+            </Link>
+          }
+        />
+      </Screen>
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-    padding: Spacing.three,
-  },
-});

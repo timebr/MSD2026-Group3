@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Card, Text, useTheme } from 'react-native-paper';
 
+import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { dailyPriceRange, formatDailyRange } from '@/domain/pricing';
 import type { Car } from '@/models/car';
@@ -10,21 +11,25 @@ import type { Insurance } from '@/models/insurance';
 
 export function CarCard({ car, insuranceOptions }: { car: Car; insuranceOptions: Insurance[] }) {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const imageHeight = Math.min(Math.round(width / 2.1), 220);
 
   return (
     <Link href={{ pathname: '/car/[id]', params: { id: car.id } }} asChild>
       <Pressable accessibilityRole="button" accessibilityLabel={`View details for ${car.brand} ${car.model}`}>
         <Card mode="elevated" style={styles.card}>
-          <Image source={{ uri: car.imageUrl }} style={styles.image} contentFit="cover" />
+          <Image source={{ uri: car.imageUrl }} style={[styles.image, { height: imageHeight }]} contentFit="cover" />
           <Card.Content style={styles.info}>
-            <Text variant="titleLarge" style={styles.title}>
-              {car.brand} {car.model}
-            </Text>
-            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+            <View style={styles.titleRow}>
+              <Text variant="titleMedium" style={styles.title} numberOfLines={2}>
+                {car.brand} {car.model}
+              </Text>
+              <Text variant="titleMedium" style={[styles.price, { color: theme.colors.primary }]}>
+                {formatDailyRange(dailyPriceRange(car, insuranceOptions))}
+              </Text>
+            </View>
+            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
               {car.type} · {car.fuelType} · {car.transmission} · {car.seats} seats
-            </Text>
-            <Text variant="titleMedium" style={[styles.price, { color: theme.colors.primary }]}>
-              {formatDailyRange(dailyPriceRange(car, insuranceOptions))}
             </Text>
           </Card.Content>
         </Card>
@@ -35,25 +40,31 @@ export function CarCard({ car, insuranceOptions }: { car: Car; insuranceOptions:
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Spacing.three,
-    marginBottom: Spacing.three,
+    borderRadius: Radius.lg,
   },
   image: {
     width: '100%',
-    height: 170,
-    borderTopLeftRadius: Spacing.three,
-    borderTopRightRadius: Spacing.three,
+    borderTopLeftRadius: Radius.lg,
+    borderTopRightRadius: Radius.lg,
   },
   info: {
-    paddingTop: Spacing.three,
+    paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
-    gap: Spacing.one,
+    gap: Spacing.half,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
   },
   title: {
+    flex: 1,
     fontWeight: '700',
   },
   price: {
+    flexShrink: 0,
     fontWeight: '700',
-    marginTop: Spacing.half,
+    textAlign: 'right',
   },
 });

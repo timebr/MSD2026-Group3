@@ -2,11 +2,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, HelperText, Surface, Text, TextInput } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { Button, Text, useTheme } from 'react-native-paper';
 
 import { CarUnavailableError } from '@/api/types';
+import { EmptyState } from '@/components/empty-state';
+import { TextField } from '@/components/form-field';
+import { InlineNotice } from '@/components/inline-notice';
 import { PriceSummary } from '@/components/price-summary';
+import { Screen } from '@/components/screen';
+import { Section } from '@/components/section';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useCreateBooking } from '@/hooks/use-bookings';
@@ -14,6 +19,7 @@ import type { BookingDraft } from '@/models/booking';
 import { paymentFormSchema, type PaymentFormValues } from '@/validation/payment';
 
 export default function CheckoutScreen() {
+  const theme = useTheme();
   const { draft } = useLocalSearchParams<{ draft: string }>();
   const { user } = useAuth();
   const createBooking = useCreateBooking();
@@ -44,9 +50,12 @@ export default function CheckoutScreen() {
 
   if (!bookingDraft) {
     return (
-      <Surface style={styles.center} elevation={0}>
-        <Text variant="bodyLarge">Missing booking details — please start again from the car list.</Text>
-      </Surface>
+      <Screen>
+        <EmptyState
+          title="Missing booking details — please start again from the car list."
+          description="Open the car list, pick a car and choose your dates."
+        />
+      </Screen>
     );
   }
 
@@ -78,176 +87,141 @@ export default function CheckoutScreen() {
   };
 
   return (
-    <Surface style={styles.container} elevation={0}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <PriceSummary price={bookingDraft.price} />
+    <Screen scroll contentContainerStyle={styles.content}>
+      <View style={styles.heading}>
+        <Text variant="headlineMedium" style={styles.title}>
+          Review and pay
+        </Text>
+        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+          Check the price, then confirm your booking.
+        </Text>
+      </View>
 
-        {!user && (
-          <Card mode="contained" style={styles.notice}>
-            <Card.Content>
-              <Text variant="bodySmall">
-                You&apos;re browsing as a guest. You&apos;ll be asked to log in or create an account when you pay.
-              </Text>
-            </Card.Content>
-          </Card>
-        )}
+      <PriceSummary price={bookingDraft.price} />
 
-        <View style={styles.field}>
-          <Controller
-            control={control}
-            name="cardholderName"
-            render={({ field }) => (
-              <TextInput
-                mode="outlined"
-                label="Cardholder name"
-                value={field.value}
-                onChangeText={field.onChange}
-                error={Boolean(errors.cardholderName)}
-                accessibilityLabel="Cardholder name"
-              />
-            )}
-          />
-          {errors.cardholderName && (
-            <HelperText type="error" padding="none">
-              {errors.cardholderName.message}
-            </HelperText>
+      {!user && (
+        <InlineNotice message="You're browsing as a guest. You'll be asked to log in or create an account when you pay." />
+      )}
+
+      <Section title="Payment" description="Card details are only validated for this demo and are never stored.">
+        <Controller
+          control={control}
+          name="cardholderName"
+          render={({ field }) => (
+            <TextField
+              label="Cardholder name"
+              value={field.value}
+              onChangeText={field.onChange}
+              error={errors.cardholderName?.message}
+              accessibilityLabel="Cardholder name"
+            />
           )}
-        </View>
+        />
 
-        <View style={styles.field}>
-          <Controller
-            control={control}
-            name="cardNumber"
-            render={({ field }) => (
-              <TextInput
-                mode="outlined"
-                label="Card number"
-                value={field.value}
-                onChangeText={field.onChange}
-                keyboardType="number-pad"
-                maxLength={16}
-                placeholder="4242424242424242"
-                error={Boolean(errors.cardNumber)}
-                accessibilityLabel="Card number"
-              />
-            )}
-          />
-          {errors.cardNumber && (
-            <HelperText type="error" padding="none">
-              {errors.cardNumber.message}
-            </HelperText>
+        <Controller
+          control={control}
+          name="cardNumber"
+          render={({ field }) => (
+            <TextField
+              label="Card number"
+              value={field.value}
+              onChangeText={field.onChange}
+              keyboardType="number-pad"
+              maxLength={16}
+              placeholder="4242424242424242"
+              error={errors.cardNumber?.message}
+              accessibilityLabel="Card number"
+            />
           )}
-        </View>
+        />
 
         <View style={styles.row}>
-          <View style={[styles.field, styles.flex1]}>
+          <View style={styles.flex1}>
             <Controller
               control={control}
               name="expiryMonth"
               render={({ field }) => (
-                <TextInput
-                  mode="outlined"
-                  label="Expiry month"
+                <TextField
+                  label="Month"
                   value={field.value?.toString() ?? ''}
                   onChangeText={field.onChange}
                   keyboardType="number-pad"
                   maxLength={2}
                   placeholder="MM"
-                  error={Boolean(errors.expiryMonth)}
+                  error={errors.expiryMonth?.message}
                   accessibilityLabel="Card expiry month"
                 />
               )}
             />
           </View>
 
-          <View style={[styles.field, styles.flex1]}>
+          <View style={styles.flex1}>
             <Controller
               control={control}
               name="expiryYear"
               render={({ field }) => (
-                <TextInput
-                  mode="outlined"
-                  label="Expiry year"
+                <TextField
+                  label="Year"
                   value={field.value?.toString() ?? ''}
                   onChangeText={field.onChange}
                   keyboardType="number-pad"
                   maxLength={4}
                   placeholder="YYYY"
-                  error={Boolean(errors.expiryYear)}
+                  error={errors.expiryYear?.message}
                   accessibilityLabel="Card expiry year"
                 />
               )}
             />
           </View>
 
-          <View style={[styles.field, styles.flex1]}>
+          <View style={styles.flex1}>
             <Controller
               control={control}
               name="cvv"
               render={({ field }) => (
-                <TextInput
-                  mode="outlined"
+                <TextField
                   label="CVV"
                   value={field.value}
                   onChangeText={field.onChange}
                   keyboardType="number-pad"
                   maxLength={4}
                   secureTextEntry
-                  error={Boolean(errors.cvv)}
+                  error={errors.cvv?.message}
                   accessibilityLabel="Card CVV"
                 />
               )}
             />
           </View>
         </View>
-        {(errors.expiryMonth || errors.expiryYear || errors.cvv) && (
-          <HelperText type="error" padding="none">
-            {errors.expiryMonth?.message || errors.expiryYear?.message || errors.cvv?.message}
-          </HelperText>
-        )}
+      </Section>
 
-        {submitError && (
-          <HelperText type="error" padding="none">
-            {submitError}
-          </HelperText>
-        )}
+      {submitError ? <InlineNotice tone="error" message={submitError} /> : null}
 
-        <Button
-          mode="contained"
-          onPress={handleSubmit(onSubmit)}
-          loading={createBooking.isPending}
-          disabled={createBooking.isPending}
-          accessibilityRole="button"
-          accessibilityLabel={user ? 'Confirm and pay' : 'Log in to pay'}
-          style={styles.submitButton}
-          contentStyle={styles.submitButtonContent}
-        >
-          {createBooking.isPending ? 'Processing…' : user ? 'Confirm and pay' : 'Log in to pay'}
-        </Button>
-      </ScrollView>
-    </Surface>
+      <Button
+        mode="contained"
+        onPress={handleSubmit(onSubmit)}
+        loading={createBooking.isPending}
+        disabled={createBooking.isPending}
+        accessibilityRole="button"
+        accessibilityLabel={user ? 'Confirm and pay' : 'Log in to pay'}
+        contentStyle={styles.buttonContent}
+      >
+        {createBooking.isPending ? 'Processing…' : user ? 'Confirm and pay' : 'Log in to pay'}
+      </Button>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.three,
-  },
   content: {
-    padding: Spacing.three,
-    gap: Spacing.three,
+    gap: Spacing.four,
+    paddingVertical: Spacing.three,
   },
-  notice: {
-    borderRadius: Spacing.three,
+  heading: {
+    gap: Spacing.one,
   },
-  field: {
-    gap: Spacing.half,
+  title: {
+    fontWeight: '700',
   },
   row: {
     flexDirection: 'row',
@@ -256,10 +230,7 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  submitButton: {
-    marginTop: Spacing.two,
-  },
-  submitButtonContent: {
+  buttonContent: {
     paddingVertical: Spacing.one,
   },
 });

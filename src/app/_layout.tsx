@@ -5,7 +5,7 @@ import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { type ComponentProps, useEffect } from 'react';
 import { Text, useColorScheme } from 'react-native';
-import { PaperProvider } from 'react-native-paper';
+import { PaperProvider, useTheme } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { persistOptions, queryClient } from '@/api/queryClient';
@@ -39,6 +39,7 @@ const paperSettings: ComponentProps<typeof PaperProvider>['settings'] = {
 function AppShell() {
   // Kicks off a sync pass on launch and whenever connectivity returns (NFR2).
   useAutoSync();
+  const theme = useTheme();
   const { ready, user, isGuest } = useAuth();
   const hasEntered = user !== null || isGuest;
 
@@ -55,7 +56,15 @@ function AppShell() {
   }
 
   return (
-    <Stack screenOptions={{ headerTitleAlign: 'center' }}>
+    <Stack
+      screenOptions={{
+        headerTitleAlign: 'center',
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: theme.colors.surface },
+        headerTitleStyle: { color: theme.colors.onSurface, fontWeight: '600' },
+        contentStyle: { backgroundColor: theme.colors.background },
+      }}
+    >
       {/*
         The welcome screen (S3) and the rest of the app are guarded by who is
         using the app, so choosing "Continue as guest" or logging in only has to
