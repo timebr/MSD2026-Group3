@@ -2,10 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CarUnavailableError, InvalidPriceError, type BookingRepository } from '@/api/types';
 import { isCarAvailable } from '@/domain/availability';
+import seedBookings from '@/data/bookings.json';
 import type { Booking, CreateBookingInput, PriceBreakdown, SyncState, UpdateBookingInput } from '@/models/booking';
 import { generateId } from '@/utils/id';
 
-const STORAGE_KEY = 'bookings:v3';
+const STORAGE_KEY = 'bookings:v4';
 
 /** Amounts are whole DKK, so anything above a cent of slack means the snapshot was tampered with. */
 const PRICE_TOLERANCE = 0.01;
@@ -19,7 +20,12 @@ function assertPriceConsistent(price: PriceBreakdown): void {
 
 async function readAll(): Promise<Booking[]> {
   const raw = await AsyncStorage.getItem(STORAGE_KEY);
-  return raw ? (JSON.parse(raw) as Booking[]) : [];
+  if (raw) return JSON.parse(raw) as Booking[];
+
+  // Seed demo availability data only on first run so existing local bookings are preserved.
+  const seeded = seedBookings as Booking[];
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+  return seeded;
 }
 
 async function writeAll(bookings: Booking[]): Promise<void> {

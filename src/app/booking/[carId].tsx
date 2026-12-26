@@ -16,20 +16,28 @@ import { PriceSummary } from '@/components/price-summary';
 import { Screen } from '@/components/screen';
 import { Section } from '@/components/section';
 import { Spacing } from '@/constants/theme';
+import { isDateBlockedForCar } from '@/domain/availability';
 import { calculatePrice, formatMoney } from '@/domain/pricing';
-import { checkAvailability } from '@/hooks/use-bookings';
+import { checkAvailability, useBookings } from '@/hooks/use-bookings';
 import { useCar, useInsurance, useLocations } from '@/hooks/use-cars';
-import type { BookingDraft } from '@/models/booking';
+import { toDateString } from '@/utils/date';
+import type { Booking, BookingDraft } from '@/models/booking';
 import type { Car } from '@/models/car';
 import type { Insurance } from '@/models/insurance';
 import type { Location } from '@/models/location';
+import { resolveBookingLocations } from '@/domain/locations';
 import { bookingFormSchema, type BookingFormValues } from '@/validation/booking';
 
 export default function BookingFormScreen() {
-  const { carId } = useLocalSearchParams<{ carId: string }>();
+  const { carId, pickupLocationId, dropoffLocationId } = useLocalSearchParams<{
+    carId: string;
+    pickupLocationId?: string;
+    dropoffLocationId?: string;
+  }>();
   const { data: car, isLoading } = useCar(carId);
   const { data: locations } = useLocations();
   const { data: insuranceOptions } = useInsurance();
+  const { data: bookings = [] } = useBookings();
 
   if (isLoading || !locations || !insuranceOptions) {
     return (
@@ -47,21 +55,50 @@ export default function BookingFormScreen() {
     );
   }
 
-  return <BookingForm car={car} locations={locations} insuranceOptions={insuranceOptions} />;
+  return (
+    <BookingForm
+      car={car}
+      locations={locations}
+      insuranceOptions={insuranceOptions}
+      initialPickupLocationId={pickupLocationId}
+      initialDropoffLocationId={dropoffLocationId}
+      bookings={bookings}
+    />
+  );
 }
 
 function BookingForm({
   car,
   locations,
   insuranceOptions,
+  initialPickupLocationId,
+  initialDropoffLocationId,
+  bookings,
 }: {
   car: Car;
   locations: Location[];
   insuranceOptions: Insurance[];
+  initialPickupLocationId?: string;
+  initialDropoffLocationId?: string;
+  bookings: Booking[];
 }) {
   const theme = useTheme();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const locationOptions = locations.map((location) => ({ value: location.id, label: location.name }));
+  const [showPickupOptions, setShowPickupOptions] = useState(false);
+  const [showDropoffOptions, setShowDropoffOptions] = useState(false);
+  const { pickupLocationId: defaultPickupLocationId, dropoffLocationId: defaultDropoffLocationId } =
+    resolveBookingLocations(car, {
+      pickupLocationId: initialPickupLocationId,
+      dropoffLocationId: initialDropoffLocationId,
+    });
+  const pickupOptions = car.pickupLocationIds.map((id) => ({
+    value: id,
+    label: locations.find((location) => location.id === id)?.name ?? id,
+  }));
+  const dropoffOptions = car.dropoffLocationIds.map((id) => ({
+    value: id,
+    label: locations.find((location) => location.id === id)?.name ?? id,
+  }));
 
   const {
     control,
@@ -70,8 +107,8 @@ function BookingForm({
   } = useForm<BookingFormValues>({
     resolver: zodResolver(bookingFormSchema),
     defaultValues: {
-      pickupLocationId: car.locationId,
-      dropoffLocationId: car.locationId,
+      pickupLocationId: defaultPickupLocationId,
+      dropoffLocationId: defaultDropoffLocationId,
       startDate: '',
       endDate: '',
       insuranceId: insuranceOptions[0]?.id,
@@ -100,12 +137,21 @@ function BookingForm({
     router.push({ pathname: '/checkout', params: { draft: JSON.stringify(draft) } });
   };
 
+  const isDateBlocked = (date: Date) => isDateBlockedForCar(bookings, car.id, toDateString(date));
+
   const dateInput = (name: 'startDate' | 'endDate', label: string) => (
     <FormField label={label} error={errors[name]?.message}>
       <Controller
         control={control}
         name={name}
-        render={({ field }) => <DateField value={field.value} onChange={field.onChange} accessibilityLabel={label} />}
+        render={({ field }) => (
+          <DateField
+            value={field.value}
+            onChange={field.onChange}
+            accessibilityLabel={label}
+            disabledDate={isDateBlocked}
+          />
+        )}
       />
     </FormField>
   );
@@ -147,12 +193,34 @@ function BookingForm({
               control={control}
               name="pickupLocationId"
               render={({ field }) => (
-                <ChipGroup
-                  options={locationOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  accessibilityLabel="Pick-up location"
-                />
+                <View style={styles.locationChoice}>
+                  <Text variant="bodyLarge">
+                    {pickupOptions.find((option) => option.value === field.value)?.label ?? field.value}
+                  </Text>
+                  {pickupOptions.length > 1 && (
+                    <Button
+                      mode="text"
+                      compact
+                      onPress={() => setShowPickupOptions((current) => !current)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Change pick-up location"
+                    >
+                      {showPickupOptions ? 'Hide pick-up locations' : 'Change pick-up location'}
+                    </Button>
+                  )}
+                  {showPickupOptions && (
+                    <ChipGroup
+                      options={pickupOptions}
+                      value={field.value}
+                      onChange={(value) => {
+                        if (!value) return;
+                        field.onChange(value);
+                        setShowPickupOptions(false);
+                      }}
+                      accessibilityLabel="Available pick-up locations"
+                    />
+                  )}
+                </View>
               )}
             />
           </FormField>
@@ -162,12 +230,34 @@ function BookingForm({
               control={control}
               name="dropoffLocationId"
               render={({ field }) => (
-                <ChipGroup
-                  options={locationOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  accessibilityLabel="Drop-off location"
-                />
+                <View style={styles.locationChoice}>
+                  <Text variant="bodyLarge">
+                    {dropoffOptions.find((option) => option.value === field.value)?.label ?? field.value}
+                  </Text>
+                  {dropoffOptions.length > 1 && (
+                    <Button
+                      mode="text"
+                      compact
+                      onPress={() => setShowDropoffOptions((current) => !current)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Change drop-off location"
+                    >
+                      {showDropoffOptions ? 'Hide drop-off locations' : 'Change drop-off location'}
+                    </Button>
+                  )}
+                  {showDropoffOptions && (
+                    <ChipGroup
+                      options={dropoffOptions}
+                      value={field.value}
+                      onChange={(value) => {
+                        if (!value) return;
+                        field.onChange(value);
+                        setShowDropoffOptions(false);
+                      }}
+                      accessibilityLabel="Available drop-off locations"
+                    />
+                  )}
+                </View>
               )}
             />
           </FormField>
@@ -218,6 +308,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontWeight: '700',
+  },
+  locationChoice: {
+    gap: Spacing.one,
+    alignItems: 'flex-start',
   },
   buttonContent: {
     paddingVertical: Spacing.one,

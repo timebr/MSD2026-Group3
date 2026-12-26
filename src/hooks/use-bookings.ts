@@ -8,11 +8,15 @@ import type { CreateBookingInput, UpdateBookingInput } from '@/models/booking';
 import { requestSync } from '@/offline/syncManager';
 
 /** Every booking stored on this device, for sync. */
-function useAllBookings() {
+export function useBookings() {
   return useQuery({
     queryKey: bookingKeys.list,
     queryFn: () => bookingRepository.listBookings(),
   });
+}
+
+function useAllBookings() {
+  return useBookings();
 }
 
 /** The logged-in user's bookings (S7); empty for guests. */

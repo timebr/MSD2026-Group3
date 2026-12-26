@@ -29,6 +29,8 @@ const car: Car = {
   fuelPolicy: 'full-to-full',
   pricePerDay: 29,
   locationId: 'loc-cph-airport',
+  pickupLocationIds: ['loc-cph-airport', 'loc-odense-centre'],
+  dropoffLocationIds: ['loc-cph-airport', 'loc-odense-centre'],
   imageUrl: 'https://images.unsplash.com/photo-1502877338535-766e1452684a',
   description: 'Compact city car.',
 };
@@ -40,7 +42,9 @@ const locations: Location[] = [
 
 /** Each test gets a fresh cache; no provider infrastructure is shared. */
 function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } },
+  });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 

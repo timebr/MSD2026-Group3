@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { Button, Icon, Text, useTheme } from 'react-native-paper';
+import { Button, Text, useTheme } from 'react-native-paper';
 
+import { AppLogo } from '@/components/app-logo';
 import { Screen } from '@/components/screen';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
@@ -14,10 +16,12 @@ export default function WelcomeScreen() {
 
   return (
     <Screen scroll edges={['top', 'bottom']} contentContainerStyle={styles.content}>
+      <View style={styles.topBar}>
+        <ThemeToggle />
+      </View>
+
       <View style={[styles.hero, { backgroundColor: theme.colors.primaryContainer }]}>
-        <Text variant="labelLarge" style={[styles.brand, { color: theme.colors.onPrimaryContainer }]}>
-          CARSLY
-        </Text>
+        <AppLogo tone="onPrimary" />
         <Text variant="displaySmall" style={[styles.title, { color: theme.colors.onPrimaryContainer }]}>
           Rent a car
         </Text>
@@ -70,14 +74,14 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
     paddingVertical: Spacing.five,
   },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
   hero: {
     gap: Spacing.two,
     padding: Spacing.four,
     borderRadius: Radius.xl,
-  },
-  brand: {
-    fontWeight: '700',
-    letterSpacing: 3,
   },
   title: {
     fontWeight: '700',

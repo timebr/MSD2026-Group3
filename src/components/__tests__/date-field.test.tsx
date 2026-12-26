@@ -1,72 +1,70 @@
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { PaperProvider } from 'react-native-paper';
 
 import { DateField } from '@/components/date-field';
 
-jest.mock('@react-native-community/datetimepicker', () => {
-  const React = jest.requireActual<typeof import('react')>('react');
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  const MockDateTimePicker = (props: Record<string, unknown>) =>
-    React.createElement(View, { ...props, testID: 'datetime-picker' });
-  return {
-    __esModule: true,
-    default: MockDateTimePicker,
-    DateTimePickerAndroid: { open: jest.fn() },
-  };
-});
-
-const mockOpen = jest.mocked(DateTimePickerAndroid.open);
-const accessibilityLabel = 'Pick-up date';
+async function renderField({
+  value = '',
+  onChange = jest.fn(),
+  disabledDate,
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+  disabledDate?: (date: Date) => boolean;
+} = {}) {
+  const view = await render(
+    <PaperProvider>
+      <DateField
+        value={value}
+        onChange={onChange}
+        accessibilityLabel="Pick-up date"
+        minimumDate={new Date(2026, 9, 1)}
+        disabledDate={disabledDate}
+      />
+    </PaperProvider>,
+  );
+  return { ...view, onChange };
+}
 
 describe('DateField', () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-    mockOpen.mockReset();
-  });
-
-  it('falls back to a text input on web', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web');
-    const onChange = jest.fn();
-    await render(<DateField value="" onChange={onChange} accessibilityLabel={accessibilityLabel} />);
-    fireEvent.changeText(screen.getByLabelText(accessibilityLabel), '2030-10-05');
-    expect(onChange).toHaveBeenCalledWith('2030-10-05');
-  });
-
-  it('asks the user to tap to choose on iOS when empty', async () => {
-    await render(<DateField value="" onChange={jest.fn()} accessibilityLabel={accessibilityLabel} />);
-    expect(screen.getByText('Tap to choose')).toBeTruthy();
-  });
-
-  it('shows no placeholder on iOS once a date is stored', async () => {
-    await render(<DateField value="2030-10-05" onChange={jest.fn()} accessibilityLabel={accessibilityLabel} />);
-    expect(screen.queryByText('Tap to choose')).toBeNull();
-  });
-
-  it('opens the native picker on Android and reports the confirmed date', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const onChange = jest.fn();
-    await render(<DateField value="" onChange={onChange} accessibilityLabel={accessibilityLabel} />);
+  it('shows the selected value and opens the inline calendar', async () => {
+    await renderField();
 
     expect(screen.getByText('Choose a date')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(accessibilityLabel));
-    expect(mockOpen).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('Availability calendar')).toBeNull();
 
-    const { onValueChange } = mockOpen.mock.calls[0][0] as {
-      onValueChange?: (event: unknown, date?: Date) => void;
-    };
-    // The callback only forwards to the component's onChange prop, so no
-    // React state update is involved and act() is not needed here.
-    onValueChange?.(undefined, new Date(2030, 9, 5));
-    expect(onChange).toHaveBeenCalledWith('2030-10-05');
+    fireEvent.press(screen.getByRole('button', { name: 'Pick-up date' }));
+    expect(await screen.findByLabelText('Availability calendar')).toBeTruthy();
+    expect(screen.getByLabelText('Previous month')).toBeTruthy();
+    expect(screen.getByLabelText('Next month')).toBeTruthy();
   });
 
-  it('treats a stored value that is not YYYY-MM-DD as empty on Android', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const result = await render(
-      <DateField value="not-a-date" onChange={jest.fn()} accessibilityLabel={accessibilityLabel} />,
-    );
-    expect(result.toJSON()).toBeTruthy();
-    expect(screen.getByText('Choose a date')).toBeTruthy();
+  it('selects a date and closes the calendar', async () => {
+    const onChange = jest.fn();
+    await renderField({ onChange, value: '2026-10-05' });
+
+    fireEvent.press(screen.getByRole('button', { name: 'Pick-up date' }));
+    fireEvent.press(await screen.findByLabelText('2026-10-12'));
+
+    expect(onChange).toHaveBeenCalledWith('2026-10-12');
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Availability calendar')).toBeNull();
+    });
+  });
+
+  it('does not select blocked dates', async () => {
+    const onChange = jest.fn();
+    await renderField({
+      onChange,
+      value: '2026-10-05',
+      disabledDate: (date) => date.getDate() === 12 && date.getMonth() === 9,
+    });
+
+    fireEvent.press(screen.getByRole('button', { name: 'Pick-up date' }));
+    const blockedDay = await screen.findByLabelText('2026-10-12');
+    fireEvent.press(blockedDay);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('2026-10-12').props.accessibilityState.disabled).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { cleanup, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { bookingRepository } from '@/api';
@@ -28,6 +28,16 @@ describe('syncPendingBookings', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     setSimulateSyncFailure(false);
+  });
+
+  afterEach(async () => {
+    // Unmount hooks first so removing their observers can't re-schedule query GC timers.
+    await cleanup();
+    queryClient
+      .getMutationCache()
+      .getAll()
+      .forEach((mutation) => mutation.destroy());
+    queryClient.clear();
   });
 
   it('marks every pending booking as synced', async () => {

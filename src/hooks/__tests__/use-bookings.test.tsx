@@ -73,7 +73,9 @@ function makeWrapper(queryClient: QueryClient) {
 }
 
 function freshClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } },
+  });
 }
 
 describe('use-bookings', () => {

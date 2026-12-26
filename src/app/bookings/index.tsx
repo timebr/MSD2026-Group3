@@ -1,7 +1,7 @@
-import { Link, router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { Link, router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Button, Card, Switch, Text, useTheme } from 'react-native-paper';
+import { Card, Switch, Text, useTheme } from 'react-native-paper';
 
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
@@ -47,51 +47,22 @@ function SimulateFailureToggle() {
 
 export default function BookingsListScreen() {
   const theme = useTheme();
-  const { user, logOut } = useAuth();
+  const { user } = useAuth();
   const { data: bookings, isLoading, isRefetching, refetch } = useMyBookings();
   const locationName = useLocationName();
 
+  useEffect(() => {
+    if (!user) {
+      router.replace({ pathname: '/login', params: { mode: 'login', from: 'bookings' } });
+    }
+  }, [user]);
+
   if (!user) {
-    // "Tap My Bookings + not logged in" → S3.
-    return (
-      <Screen>
-        <EmptyState
-          title="Log in to see your bookings."
-          description="Sign in or create an account to keep track of your trips."
-          action={
-            <Button
-              mode="contained"
-              onPress={() => router.push({ pathname: '/login', params: { mode: 'login' } })}
-              accessibilityRole="button"
-              accessibilityLabel="Log in"
-              contentStyle={styles.buttonContent}
-            >
-              Log in or create account
-            </Button>
-          }
-        />
-      </Screen>
-    );
+    return null;
   }
 
   return (
     <Screen padded={false}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Button
-              mode="text"
-              compact
-              onPress={() => logOut()}
-              accessibilityRole="button"
-              accessibilityLabel="Log out"
-            >
-              Log out
-            </Button>
-          ),
-        }}
-      />
-
       <View style={styles.top}>
         <SyncStatusBanner />
       </View>
@@ -206,9 +177,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.two,
-  },
-  buttonContent: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.two,
   },
 });

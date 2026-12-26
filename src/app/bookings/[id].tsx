@@ -18,11 +18,13 @@ import { Screen } from '@/components/screen';
 import { Section } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
 import { Spacing } from '@/constants/theme';
+import { isDateBlockedForCar } from '@/domain/availability';
 import { calculatePrice } from '@/domain/pricing';
-import { useBooking, useCancelBooking, useUpdateBooking } from '@/hooks/use-bookings';
+import { useBooking, useBookings, useCancelBooking, useUpdateBooking } from '@/hooks/use-bookings';
 import { useCar, useInsurance, useLocationName } from '@/hooks/use-cars';
 import { useIsOnline } from '@/offline/connectivity';
 import { requestSync } from '@/offline/syncManager';
+import { toDateString } from '@/utils/date';
 import { bookingDatesSchema, type BookingDatesValues } from '@/validation/booking';
 
 export default function BookingDetailScreen() {
@@ -31,6 +33,7 @@ export default function BookingDetailScreen() {
   const { data: booking, isLoading } = useBooking(id);
   const { data: car } = useCar(booking?.carId);
   const { data: insuranceOptions = [] } = useInsurance();
+  const { data: bookings = [] } = useBookings();
   const locationName = useLocationName();
   const isOnline = useIsOnline();
   const updateBooking = useUpdateBooking();
@@ -187,7 +190,14 @@ export default function BookingDetailScreen() {
                   control={control}
                   name="startDate"
                   render={({ field }) => (
-                    <DateField value={field.value} onChange={field.onChange} accessibilityLabel="Pick-up date" />
+                    <DateField
+                      value={field.value}
+                      onChange={field.onChange}
+                      accessibilityLabel="Pick-up date"
+                      disabledDate={(date) =>
+                        isDateBlockedForCar(bookings, booking.carId, toDateString(date), booking.id)
+                      }
+                    />
                   )}
                 />
               </FormField>
@@ -196,7 +206,14 @@ export default function BookingDetailScreen() {
                   control={control}
                   name="endDate"
                   render={({ field }) => (
-                    <DateField value={field.value} onChange={field.onChange} accessibilityLabel="Return date" />
+                    <DateField
+                      value={field.value}
+                      onChange={field.onChange}
+                      accessibilityLabel="Return date"
+                      disabledDate={(date) =>
+                        isDateBlockedForCar(bookings, booking.carId, toDateString(date), booking.id)
+                      }
+                    />
                   )}
                 />
               </FormField>
