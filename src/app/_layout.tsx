@@ -25,6 +25,7 @@ const ICON_GLYPHS: Record<string, string> = {
   'chevron-left': '‹',
   'chevron-right': '›',
   calendar: '📅',
+  magnify: '🔍',
   close: '✕',
   'close-circle': '✕',
   'brightness-auto': '◐',
