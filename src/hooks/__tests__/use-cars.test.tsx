@@ -42,7 +42,9 @@ const locations: Location[] = [
 
 /** Each test gets a fresh cache; no provider infrastructure is shared. */
 function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } },
+  });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 

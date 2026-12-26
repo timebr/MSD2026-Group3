@@ -5,6 +5,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import path from 'path';
 
 import { LocalAuthRepository } from '@/api/local/authRepository';
+import { queryClient } from '@/api/queryClient';
 import type { BookingDraft } from '@/models/booking';
 
 // Renders the real screens in src/app with the real root layout (S1–S3 flows).
@@ -46,6 +47,7 @@ describe('app navigation', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    queryClient.clear();
   });
 
   it('opens the car list when continuing as a guest', async () => {
