@@ -2,8 +2,8 @@
 
 ## App
 - [ ] Improve UI (minimally) -> Kathi & Co.
-    - [ ] Theme changes
-    - [ ] Usability
+    - [x] Theme changes
+    - [x] Usability
 - [ ] Adapt layouts and functionality to LoFi (filtering, etc.)
 
 ## Documents
