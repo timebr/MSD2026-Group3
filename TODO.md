@@ -12,7 +12,7 @@
 - [ ] Nav. Model -> Myrto & Manolis
 - [ ] Format FR and NFR to fit into tables instead of raw text. -> Kathi
 - [ ] Ensure App reflects proposed changes by Usability Checks findings. -> Luca
-- [ ] Surface Section. -> Jose & Kathi
+- [x] Surface Section. -> Jose & Kathi
 - [ ] Rework the complete layout. -> Kathi
 
 ### Implementation Document - _[5 Pages Max]_
