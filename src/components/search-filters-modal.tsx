@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Button, Dialog, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { ChipGroup, type ChipOption } from '@/components/chip-group';
@@ -32,6 +32,7 @@ export function SearchFiltersModal({
   onClear: (filters: CarFilters) => void;
 }) {
   const theme = useTheme();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
   const [pickupQuery, setPickupQuery] = useState('');
   const [dropoffQuery, setDropoffQuery] = useState('');
 
@@ -44,10 +45,18 @@ export function SearchFiltersModal({
 
   return (
     <Portal>
-      <Dialog visible={visible} onDismiss={onClose}>
+      <Dialog
+        visible={visible}
+        onDismiss={onClose}
+        style={[styles.dialog, { maxHeight: windowHeight * 0.85, marginHorizontal: fontScale >= 1.3 ? 12 : 26 }]}
+      >
         <Dialog.Title accessibilityLabel="Search filters">Search filters</Dialog.Title>
         <Dialog.ScrollArea style={styles.scrollArea}>
-          <View style={styles.filters}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            style={styles.scrollView}
+            contentContainerStyle={styles.filters}
+          >
             <View style={styles.filter}>
               <Text variant="labelLarge" style={[styles.filterLabel, { color: theme.colors.onSurfaceVariant }]}>
                 Pick-up location
@@ -59,6 +68,7 @@ export function SearchFiltersModal({
                 onChangeText={setPickupQuery}
                 placeholder="Search pick-up location"
                 accessibilityLabel="Search pick-up location"
+                contentStyle={styles.inputContent}
               />
               <ChipGroup
                 options={pickupOptions}
@@ -80,6 +90,7 @@ export function SearchFiltersModal({
                 onChangeText={setDropoffQuery}
                 placeholder="Search drop-off location"
                 accessibilityLabel="Search drop-off location"
+                contentStyle={styles.inputContent}
               />
               <ChipGroup
                 options={dropoffOptions}
@@ -118,11 +129,12 @@ export function SearchFiltersModal({
                 }}
                 placeholder="e.g. 60"
                 accessibilityLabel="Max price per day"
+                contentStyle={styles.inputContent}
               />
             </View>
-          </View>
+          </ScrollView>
         </Dialog.ScrollArea>
-        <Dialog.Actions>
+        <Dialog.Actions style={styles.actions}>
           <Button
             onPress={() => {
               setPickupQuery('');
@@ -149,17 +161,39 @@ export function SearchFiltersModal({
 }
 
 const styles = StyleSheet.create({
+  dialog: {
+    flexShrink: 1,
+    marginVertical: 8,
+  },
   scrollArea: {
     paddingHorizontal: 0,
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  scrollView: {
+    flexShrink: 1,
+    minHeight: 0,
   },
   filters: {
     gap: Spacing.three,
-    paddingHorizontal: Spacing.six,
+    paddingHorizontal: Spacing.four,
   },
   filter: {
     gap: Spacing.two,
   },
   filterLabel: {
     fontWeight: '700',
+  },
+  inputContent: {
+    height: 'auto',
+    minHeight: 48,
+    paddingVertical: Spacing.one,
+  },
+  actions: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexWrap: 'wrap',
+    rowGap: Spacing.two,
   },
 });

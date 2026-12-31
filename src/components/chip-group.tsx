@@ -1,5 +1,5 @@
-import { StyleSheet, View } from 'react-native';
-import { Chip, useTheme } from 'react-native-paper';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, useTheme } from 'react-native-paper';
 
 import { Radius } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
@@ -33,26 +33,31 @@ export function ChipGroup<T extends string>({
       {options.map((option) => {
         const selected = option.value === value;
         return (
-          <Chip
+          <Pressable
             key={option.value}
-            selected={selected}
-            showSelectedCheck={false}
-            mode={selected ? 'flat' : 'outlined'}
-            selectedColor={selected ? theme.colors.onPrimary : undefined}
+            onPress={() => onChange(selected && allowDeselect ? undefined : option.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={option.label}
             style={[
               styles.chip,
               selected
                 ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
                 : { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
             ]}
-            textStyle={selected ? styles.selectedText : styles.text}
-            onPress={() => onChange(selected && allowDeselect ? undefined : option.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            accessibilityLabel={option.label}
           >
-            {option.label}
-          </Chip>
+            <Text
+              variant="labelLarge"
+              selectable={false}
+              style={[
+                selected ? styles.selectedText : styles.text,
+                { color: selected ? theme.colors.onPrimary : theme.colors.onSurfaceVariant },
+                styles.chipLabel,
+              ]}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
         );
       })}
     </View>
@@ -68,8 +73,18 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: 48,
     minWidth: 48,
+    maxWidth: '100%',
+    alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.one,
+    borderWidth: 1,
+    borderStyle: 'solid',
     borderRadius: Radius.full,
+  },
+  chipLabel: {
+    flexShrink: 1,
+    textAlign: 'center',
   },
   text: {
     fontSize: 13,
