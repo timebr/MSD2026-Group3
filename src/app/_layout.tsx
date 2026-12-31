@@ -37,6 +37,9 @@ const paperSettings: ComponentProps<typeof PaperProvider>['settings'] = {
   icon: ({ name, color, size, testID }) => (
     <Text
       selectable={false}
+      accessible={false}
+      importantForAccessibility="no"
+      aria-hidden={true}
       testID={testID}
       style={{ color, fontSize: size * 0.8, lineHeight: size, textAlign: 'center' }}
     >
