@@ -231,6 +231,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   buttonContent: {
-    paddingVertical: Spacing.one,
+    minHeight: 48,
   },
 });

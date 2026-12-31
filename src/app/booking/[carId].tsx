@@ -314,6 +314,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   buttonContent: {
-    paddingVertical: Spacing.one,
+    minHeight: 48,
   },
 });

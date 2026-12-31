@@ -109,7 +109,12 @@ export default function CarDetailScreen() {
             }}
             asChild
           >
-            <Button mode="contained" accessibilityRole="button" accessibilityLabel="Book this car">
+            <Button
+              mode="contained"
+              contentStyle={{ minHeight: 48 }}
+              accessibilityRole="button"
+              accessibilityLabel="Book this car"
+            >
               Book this car
             </Button>
           </Link>

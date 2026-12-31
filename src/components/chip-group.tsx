@@ -38,7 +38,6 @@ export function ChipGroup<T extends string>({
             selected={selected}
             showSelectedCheck={false}
             mode={selected ? 'flat' : 'outlined'}
-            compact
             selectedColor={selected ? theme.colors.onPrimary : undefined}
             style={[
               styles.chip,
@@ -67,6 +66,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   chip: {
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: 'center',
     borderRadius: Radius.full,
   },
   text: {

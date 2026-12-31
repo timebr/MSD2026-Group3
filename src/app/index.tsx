@@ -159,19 +159,15 @@ export default function CarListScreen() {
             <View style={styles.searchRow}>
               <Button
                 mode="outlined"
-                compact
                 icon="magnify"
+                contentStyle={{ minHeight: 48 }}
                 onPress={() => setSearchVisible(true)}
                 accessibilityRole="button"
                 accessibilityLabel="Search cars"
               >
                 Search
               </Button>
-              <Text
-                variant="bodyMedium"
-                numberOfLines={1}
-                style={[styles.searchSummary, { color: theme.colors.onSurfaceVariant }]}
-              >
+              <Text variant="bodyMedium" style={[styles.searchSummary, { color: theme.colors.onSurfaceVariant }]}>
                 {hasFilters ? activeFilterLabels : 'No filters applied'}
               </Text>
               {hasFilters && (
@@ -273,6 +269,7 @@ const styles = StyleSheet.create({
   },
   searchRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.two,
   },
