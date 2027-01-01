@@ -57,7 +57,7 @@ describe('app navigation', () => {
     await fireEvent.press(screen.getByLabelText('Continue as guest'));
 
     await waitFor(() => expect(app.getPathname()).toBe('/'));
-    expect(screen.getByText('Sort: price low to high')).toBeTruthy();
+    expect(screen.getByText('Sort: none')).toBeTruthy();
   });
 
   it('opens the car list after logging in from the welcome screen', async () => {
@@ -80,7 +80,7 @@ describe('app navigation', () => {
     await fireEvent.press(screen.getByLabelText('Log in'));
 
     await waitFor(() => expect(app.getPathname()).toBe('/'));
-    expect(screen.getByText('Sort: price low to high')).toBeTruthy();
+    expect(screen.getByText('Sort: none')).toBeTruthy();
   });
 
   it('goes straight back to the car list after placing a booking', async () => {

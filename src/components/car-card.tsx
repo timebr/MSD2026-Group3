@@ -21,7 +21,8 @@ export function CarCard({
   dropoffLocationId?: string;
 }) {
   const theme = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const isLargeText = fontScale >= 1.3;
   const imageHeight = Math.min(Math.round(width / 2.1), 220);
 
   return (
@@ -30,11 +31,14 @@ export function CarCard({
         <Card mode="elevated" style={styles.card}>
           <Image source={{ uri: car.imageUrl }} style={[styles.image, { height: imageHeight }]} contentFit="cover" />
           <Card.Content style={styles.info}>
-            <View style={styles.titleRow}>
-              <Text variant="titleMedium" style={styles.title} numberOfLines={2}>
+            <View style={[styles.titleRow, isLargeText && styles.titleRowLarge]}>
+              <Text variant="titleMedium" style={[styles.title, isLargeText && styles.titleLarge]}>
                 {car.brand} {car.model}
               </Text>
-              <Text variant="titleMedium" style={[styles.price, { color: theme.colors.primary }]}>
+              <Text
+                variant="titleMedium"
+                style={[styles.price, isLargeText && styles.priceLarge, { color: theme.colors.primary }]}
+              >
                 {formatDailyRange(dailyPriceRange(car, insuranceOptions))}
               </Text>
             </View>
@@ -64,17 +68,35 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: Spacing.two,
+  },
+  titleRowLarge: {
+    flexDirection: 'column',
+    flexWrap: 'nowrap',
+    alignItems: 'flex-start',
+    justifyContent: 'flex-start',
+    gap: Spacing.one,
   },
   title: {
     flex: 1,
     fontWeight: '700',
   },
+  titleLarge: {
+    flexGrow: 0,
+    flexBasis: 'auto',
+    alignSelf: 'stretch',
+  },
   price: {
     flexShrink: 0,
     fontWeight: '700',
     textAlign: 'right',
+  },
+  priceLarge: {
+    flexShrink: 1,
+    maxWidth: '100%',
+    textAlign: 'left',
   },
 });
