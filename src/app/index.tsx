@@ -29,7 +29,7 @@ export default function CarListScreen() {
   const [dropoffLocationId, setDropoffLocationId] = useState<string | undefined>(undefined);
   const [type, setType] = useState<CarType | undefined>(undefined);
   const [maxPricePerDay, setMaxPricePerDay] = useState<number | undefined>(undefined);
-  const [sort, setSort] = useState<CarSort>('price-asc');
+  const [sort, setSort] = useState<CarSort | undefined>(undefined);
   const [searchVisible, setSearchVisible] = useState(false);
 
   const filters = useMemo(
@@ -216,7 +216,11 @@ export default function CarListScreen() {
                 <View />
               )}
               <Pressable
-                onPress={() => setSort((current) => (current === 'price-asc' ? 'price-desc' : 'price-asc'))}
+                onPress={() =>
+                  setSort((current) =>
+                    current === 'price-asc' ? 'price-desc' : current === 'price-desc' ? undefined : 'price-asc',
+                  )
+                }
                 accessibilityRole="button"
                 accessibilityLabel="Sort by price"
                 style={[styles.sortButton, { borderColor: theme.colors.outline, borderRadius: theme.roundness * 5 }]}
@@ -228,10 +232,10 @@ export default function CarListScreen() {
                   aria-hidden={true}
                   style={[styles.sortIcon, { color: theme.colors.primary }]}
                 >
-                  {sort === 'price-desc' ? '↓' : '↑'}
+                  {sort === 'price-asc' ? '↑' : sort === 'price-desc' ? '↓' : '↕'}
                 </Text>
                 <Text variant="labelLarge" style={[styles.sortLabel, { color: theme.colors.primary }]}>
-                  {`Sort: ${sort === 'price-desc' ? 'price high to low' : 'price low to high'}`}
+                  {`Sort: ${sort === 'price-asc' ? 'price low to high' : sort === 'price-desc' ? 'price high to low' : 'none'}`}
                 </Text>
               </Pressable>
             </View>
@@ -348,6 +352,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    alignContent: 'center',
+    justifyContent: 'center',
     gap: Spacing.one,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one,
